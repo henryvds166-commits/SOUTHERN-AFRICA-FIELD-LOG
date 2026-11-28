@@ -3,18 +3,20 @@
    from the dictionary in i18n-af.js. Your own entries (names, notes, titles) are never translated. */
 (function(){
   'use strict';
-  var AF=window.I18N_AF||{},RULES=window.I18N_RULES||[],AFH=window.I18N_AFH||{};
+  var AF=window.I18N_AF||{},RULES=window.I18N_RULES||[],AFH=window.I18N_AFH||{},XH=window.I18N_XH||{},XRULES=window.I18N_XH_RULES||[],NS=window.I18N_NSO||{},NRULES=window.I18N_NSO_RULES||[];
+  function dictFor(l){return l==='xh'?XH:l==='nso'?NS:AF;}function rulesFor(l){return l==='xh'?XRULES:l==='nso'?NRULES:RULES;}
   var lang='en';
-  try{lang=localStorage.getItem('ftgLang')||(((navigator.language||'').toLowerCase().indexOf('af')===0)?'af':'en');}catch(e){}
+  try{lang=localStorage.getItem('ftgLang')||(((navigator.language||'').toLowerCase().indexOf('af')===0)?'af':((navigator.language||'').toLowerCase().indexOf('xh')===0)?'xh':(/^(nso|st-|ns)/.test((navigator.language||'').toLowerCase()))?'nso':'en');}catch(e){}
+  if(lang!=='af'&&lang!=='xh'&&lang!=='nso')lang='en';
   var SKIP_ATTR='[data-notr],.obs-note,.obs-card h3,.row-main strong,.fam-name,.genus-title>span:first-child,.guidelist strong';
   var SKIP='SCRIPT,STYLE,TEXTAREA,CODE,[data-notr],.obs-note,.obs-card h3,.row-main strong,.fam-name,.genus-title>span:first-child,.guidelist strong';
   var ATTRS=['placeholder','title','aria-label','alt'];
   var seen=window.__I18N_SEEN=window.__I18N_SEEN||{};
   function T(s){
-    if(lang!=='af'||s==null||s==='')return s;
+    if(lang==='en'||s==null||s==='')return s;
     s=String(s);var t=s.trim();if(!t)return s;
-    var out=AF[t];
-    if(out==null){for(var i=0;i<RULES.length;i++){var m=t.match(RULES[i][0]);if(m){out=RULES[i][1].apply(null,m.slice(1));break;}}}
+    var D=dictFor(lang),R=rulesFor(lang),out=D[t];
+    if(out==null){for(var i=0;i<R.length;i++){var m=t.match(R[i][0]);if(m){out=R[i][1].apply(null,m.slice(1));break;}}}
     if(out==null)return s;
     return s.match(/^\s*/)[0]+out+s.match(/\s*$/)[0];
   }
@@ -25,8 +27,8 @@
     var cur=n.nodeValue;
     if(n.__tr===undefined||cur!==n.__tr)n.__en=cur;
     if(window.__I18N_RECORD)record(n.__en);
-    var out=lang==='af'?T(n.__en):n.__en;
-    if(window.__I18N_RECORD&&lang==='af'&&out===n.__en&&/[A-Za-z]{2}/.test(n.__en))(window.__I18N_UNTR=window.__I18N_UNTR||{})[n.__en.trim()]=1;
+    var out=lang!=='en'?T(n.__en):n.__en;
+    if(window.__I18N_RECORD&&lang!=='en'&&out===n.__en&&/[A-Za-z]{2}/.test(n.__en))(window.__I18N_UNTR=window.__I18N_UNTR||{})[n.__en.trim()]=1;
     n.__tr=out;if(out!==cur)n.nodeValue=out;
   }
   function trAttr(el,name){
@@ -35,8 +37,8 @@
     el.__a=el.__a||{};el.__t=el.__t||{};
     if(el.__t[name]===undefined||cur!==el.__t[name])el.__a[name]=cur;
     if(window.__I18N_RECORD)record(el.__a[name]);
-    var out=lang==='af'?T(el.__a[name]):el.__a[name];
-    if(window.__I18N_RECORD&&lang==='af'&&out===el.__a[name]&&/[A-Za-z]{2}/.test(out))(window.__I18N_UNTR=window.__I18N_UNTR||{})[name+':'+out.trim()]=1;
+    var out=lang!=='en'?T(el.__a[name]):el.__a[name];
+    if(window.__I18N_RECORD&&lang!=='en'&&out===el.__a[name]&&/[A-Za-z]{2}/.test(out))(window.__I18N_UNTR=window.__I18N_UNTR||{})[name+':'+out.trim()]=1;
     el.__t[name]=out;if(out!==cur)el.setAttribute(name,out);
   }
   function applyBlocks(root){
@@ -68,14 +70,12 @@
   var origTitle=document.title;
   function apply(){
     document.documentElement.lang=lang;
-    document.title=lang==='af'?T(origTitle):origTitle;
+    document.title=lang!=='en'?T(origTitle):origTitle;
     sweep(document.body);
-    var en=document.getElementById('langEn'),af=document.getElementById('langAf');
-    if(en)en.classList.toggle('active',lang==='en');if(af)af.classList.toggle('active',lang==='af');
-    if(en)en.setAttribute('aria-pressed',lang==='en');if(af)af.setAttribute('aria-pressed',lang==='af');
+    [['langEn','en'],['langAf','af'],['langXh','xh'],['langNso','nso']].forEach(function(p){var b=document.getElementById(p[0]);if(b){b.classList.toggle('active',lang===p[1]);b.setAttribute('aria-pressed',lang===p[1]);}});
   }
   function setLang(l){
-    lang=l==='af'?'af':'en';
+    lang=(l==='af'||l==='xh'||l==='nso')?l:'en';
     try{localStorage.setItem('ftgLang',lang);}catch(e){}
     apply();
     if(typeof window.__onLang==='function')window.__onLang(lang);
@@ -85,11 +85,9 @@
   window.alert=function(m){return _alert(T(m));};
   window.confirm=function(m){return _confirm(T(m));};
   window.T=T;window.getLang=function(){return lang;};window.setLang=setLang;
-  window.LOC=function(){return lang==='af'?'af-ZA':'en-GB';};
+  window.LOC=function(){return lang==='af'?'af-ZA':lang==='xh'?'xh-ZA':lang==='nso'?'nso-ZA':'en-GB';};
   function init(){
-    var en=document.getElementById('langEn'),af=document.getElementById('langAf');
-    if(en)en.onclick=function(){setLang('en');};
-    if(af)af.onclick=function(){setLang('af');};
+    [['langEn','en'],['langAf','af'],['langXh','xh'],['langNso','nso']].forEach(function(p){var b=document.getElementById(p[0]);if(b)b.onclick=function(){setLang(p[1]);};});
     apply();
     obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS});
   }
