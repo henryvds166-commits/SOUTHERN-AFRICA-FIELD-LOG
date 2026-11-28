@@ -141,7 +141,7 @@ function render(){
   $('speciesCount').textContent=new Set(records.filter(r=>r.species).map(r=>norm(r.genus+' '+r.species))).size;
   $('photoCount').textContent=records.reduce((n,r)=>n+photosOf(r).length,0);
   const filtering=!!(q||fam||gen||onlyMissing);
-  if(!filtered.length){$('obsGrid').innerHTML=`<div class="empty">${records.length?'No matching observations. Try another search or filter.':`No ${SEC[cur].noun} observations yet. Tap “Add ${SEC[cur].noun} observation” to record your first one.`}</div>`;return;}
+  if(!filtered.length){$('obsGrid').innerHTML=records.length?'<div class="empty">No matching observations. Try another search or filter.</div>':welcomeGuide(false);return;}
   if(groupMode==='date'){
     const by=new Map();
     for(const r of filtered){const k=(r.dateObserved||'').slice(0,7);if(!by.has(k))by.set(k,[]);by.get(k).push(r);}
@@ -518,6 +518,11 @@ $('exportCsv').onclick=()=>{
 };
 const CSV_ALIAS={familie:'family',spesie:'species','engelse algemene naam':'commonNameEn','afrikaanse algemene naam':'commonNameAf','datum waargeneem':'dateObserved',lokaliteit:'locality',blomseisoen:'floweringSeason',hoogte:'height',spore:'tracks',notas:'notes',titel:'title',provinsie:'province',dorp:'town',land:'country',rolspelers:'roles',veldnotas:'notes',besoekdatum:'visitDate',breedtegraad:'latitude',lengtegraad:'longitude'};
 function aliasCsvRow(r){const o={...r};for(const k of Object.keys(r)){const t=CSV_ALIAS[k.trim().toLowerCase()];if(t&&(o[t]===undefined||o[t]===''))o[t]=r[k];}return o;}
+function welcomeGuide(site){return '<div class="empty guide"><strong>Welcome! Three easy steps</strong><ol><li>Tap the green Add button above.</li><li>'+(site?'Take a photo and type the name of the place.':'Take a photo and type any name you know, even just “red flower”.')+'</li><li>Tap Save. You can add more details later.</li></ol><small>Everything works without internet.</small></div>';}
+(function(){const f=()=>document.getElementById('recordForm');let m='quick';try{m=localStorage.getItem('ftgFormMode')||'quick';}catch(e){}
+function setMode(v){m=v;try{localStorage.setItem('ftgFormMode',v);}catch(e){}const fm=f();if(!fm)return;fm.classList.toggle('quick',v==='quick');document.getElementById('modeQuick').classList.toggle('active',v==='quick');document.getElementById('modeDetailed').classList.toggle('active',v!=='quick');}
+document.addEventListener('DOMContentLoaded',()=>{document.getElementById('modeQuick').onclick=()=>setMode('quick');document.getElementById('modeDetailed').onclick=()=>setMode('detailed');setMode(m);});
+if(document.readyState!=='loading'){document.getElementById('modeQuick').onclick=()=>setMode('quick');document.getElementById('modeDetailed').onclick=()=>setMode('detailed');setMode(m);}})();
 function parseCSV(s){s=s.replace(/^\uFEFF/,'');const rows=[];let row=[],v='',q=false;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='"'&&s[i+1]==='"'){v+='"';i++;}else if(c==='"')q=false;else v+=c;}else if(c==='"')q=true;else if(c===','){row.push(v);v='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);rows.push(row);row=[];v='';}else v+=c;}if(v!==''||row.length){row.push(v);rows.push(row);}const head=(rows.shift()||[]).map(h=>h.trim());return rows.filter(r=>r.some(x=>x.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,(r[i]||'').trim()])));}
 const recKey=r=>norm((r.genus||'')+' '+(r.species||'')+' '+(r.commonNameEn||'')+' '+(r.commonNameAf||''))+'|'+(r.dateObserved||'')+'|'+norm(r.locality);
 async function importInto(sec,rows){
@@ -654,7 +659,7 @@ function renderCulture(){
   $('speciesCount').textContent=records.reduce((n,r)=>n+photosOf(r).length,0);
   $('photoCount').textContent=records.filter(r=>r.gps).length;
   const filtering=!!(q||fam);
-  if(!filtered.length){$('obsGrid').innerHTML=`<div class="empty">${records.length?'No matching site visits. Try another search or filter.':'No site visits yet. Tap “Add site visit” to save your first memory.'}</div>`;return;}
+  if(!filtered.length){$('obsGrid').innerHTML=records.length?'<div class="empty">No matching site visits. Try another search or filter.</div>':welcomeGuide(true);return;}
   if(groupMode==='date'){
     const by=new Map();
     for(const r of filtered){const k=visitDate(r).slice(0,7);if(!by.has(k))by.set(k,[]);by.get(k).push(r);}

@@ -1,3 +1,9 @@
+## Version 19
+- Afrikaans status text: "Aanlyn · plaaslike joernaalboek gereed".
+- Add form: Quick / Detailed switch (Quick is the default and remembers your choice); photos now come first.
+- Larger tap targets (44 px) and larger small text on phones.
+- Welcome guide with three steps when a section is empty.
+
 ## Version 18
 - Afrikaans wording updates: "Suider-Afrikaanse Veldjoernaal", new hero intro, new form placeholders, "Data-rugsteun en -invoer", reworded Export/Import/Storage text, culture heading "Kultuurerfenis- of historiese terrein".
 - Afrikaans index page shows the large heading "Vang die dag se herinneringe vas, waar u ook al reis."

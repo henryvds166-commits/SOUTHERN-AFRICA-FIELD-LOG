@@ -122,31 +122,9 @@
   <div class="dialoghead"><h2 id="dialogTitle">Add observation</h2><button type="button" class="close" id="closeDialog" aria-label="Close">&times;</button></div>
   <input type="hidden" id="recordId">
   <p class="formhint">You only need one name to save: a common name, or a genus / species. The scientific name can be added later.</p>
+  <div class="modeswitch" role="group" aria-label="Form detail"><button type="button" id="modeQuick" class="active">Quick</button><button type="button" id="modeDetailed">Detailed</button></div>
+  <p class="modehint" id="modeHint">Quick: photo, name, place and notes. Detailed: all scientific fields.</p>
   <div class="formgrid">
-   <div class="wide catalog-lookup">
-    <label for="speciesLookup">Find a species in the offline catalogue</label>
-    <input id="speciesLookup" type="search" autocomplete="off" placeholder="Type a name or genus, e.g. Protea" aria-controls="speciesSuggestions" aria-expanded="false">
-    <div id="speciesSuggestions" class="species-suggestions hidden" role="listbox" aria-label="Matching species"></div>
-    <small id="speciesLookupHint" class="catalog-hint">Search the built-in Southern African reference list, then select a result to fill in its names.</small>
-   </div>
-   <label>Common name (English)<input id="commonNameEn" placeholder=""></label>
-   <label>Common name (Afrikaans)<input id="commonNameAf" placeholder=""></label>
-   <label>Family<input id="family" list="familyList" placeholder=""></label>
-   <label>Genus<input id="genus" list="genusList" placeholder=""></label>
-   <label>Species<input id="species" list="speciesList" placeholder=""></label>
-   <label>Date observed<input id="dateObserved" type="date"></label>
-   <label class="wide">Locality / specimen details
-    <textarea id="locality" rows="3" placeholder=""></textarea>
-    <span class="inline-actions"><button type="button" class="smallbtn" id="useGps">&#128205; Add my GPS position</button><small id="gpsMsg"></small></span>
-   </label>
-   <div class="wide sensbox">
-    <label class="senschk"><input type="checkbox" id="sensitive"> <span>&#128274; Sensitive place (rare species, rock art or other fragile site): blur the GPS position</span></label>
-    <div class="senslevel hidden" id="sensLevelWrap"><label>Blur to about <select id="blurLevel"><option value="km1">1 km</option><option value="km10" selected>10 km (recommended)</option><option value="km50">50 km</option></select></label><small>Coordinates are rounded before they are saved, shown or put in reports, and the exact position is not kept.</small></div>
-   </div>
-   <label class="wide" id="seasonField">Flowering season / month<input id="floweringSeason" list="seasonList" placeholder="e.g. August to October"></label>
-   <label class="wide" id="heightField"><span>Height of plant / tree</span><input id="plantHeight" placeholder="e.g. 1.5 m (shrub) or about 8 m (tree)"></label>
-   <label class="wide hidden" id="tracksField"><span>Tracks / spoor</span><textarea id="tracks" rows="3" placeholder="e.g. Spoor about 9 cm wide, four toes, no claw marks, following the dry riverbed"></textarea></label>
-   <label class="wide">Research notes<textarea id="notes" rows="4" placeholder=""></textarea></label>
    <div class="wide photofield">
     <span class="label">Photographs <small id="photoCountLabel"></small></span>
     <div class="photogrid" id="photoGrid"></div>
@@ -159,6 +137,30 @@
     </div>
     <small class="photohint">Tap a photo to enlarge it, or &times; to delete it. Photo changes are kept when you press Save.</small>
    </div>
+   <div class="wide catalog-lookup">
+    <label for="speciesLookup">Find a species in the offline catalogue</label>
+    <input id="speciesLookup" type="search" autocomplete="off" placeholder="Type a name or genus, e.g. Protea" aria-controls="speciesSuggestions" aria-expanded="false">
+    <div id="speciesSuggestions" class="species-suggestions hidden" role="listbox" aria-label="Matching species"></div>
+    <small id="speciesLookupHint" class="catalog-hint">Search the built-in Southern African reference list, then select a result to fill in its names.</small>
+   </div>
+   <label>Common name (English)<input id="commonNameEn" placeholder=""></label>
+   <label class="detail">Common name (Afrikaans)<input id="commonNameAf" placeholder=""></label>
+   <label class="detail">Family<input id="family" list="familyList" placeholder=""></label>
+   <label class="detail">Genus<input id="genus" list="genusList" placeholder=""></label>
+   <label class="detail">Species<input id="species" list="speciesList" placeholder=""></label>
+   <label>Date observed<input id="dateObserved" type="date"></label>
+   <label class="wide">Locality / specimen details
+    <textarea id="locality" rows="3" placeholder=""></textarea>
+    <span class="inline-actions"><button type="button" class="smallbtn" id="useGps">&#128205; Add my GPS position</button><small id="gpsMsg"></small></span>
+   </label>
+   <div class="wide sensbox">
+    <label class="senschk"><input type="checkbox" id="sensitive"> <span>&#128274; Sensitive place (rare species, rock art or other fragile site): blur the GPS position</span></label>
+    <div class="senslevel hidden" id="sensLevelWrap"><label>Blur to about <select id="blurLevel"><option value="km1">1 km</option><option value="km10" selected>10 km (recommended)</option><option value="km50">50 km</option></select></label><small>Coordinates are rounded before they are saved, shown or put in reports, and the exact position is not kept.</small></div>
+   </div>
+   <label class="wide detail" id="seasonField">Flowering season / month<input id="floweringSeason" list="seasonList" placeholder="e.g. August to October"></label>
+   <label class="wide detail" id="heightField"><span>Height of plant / tree</span><input id="plantHeight" placeholder="e.g. 1.5 m (shrub) or about 8 m (tree)"></label>
+   <label class="wide detail hidden" id="tracksField"><span>Tracks / spoor</span><textarea id="tracks" rows="3" placeholder="e.g. Spoor about 9 cm wide, four toes, no claw marks, following the dry riverbed"></textarea></label>
+   <label class="wide">Research notes<textarea id="notes" rows="4" placeholder=""></textarea></label>
   </div>
   <datalist id="familyList"></datalist><datalist id="genusList"></datalist><datalist id="speciesList"></datalist>
   <datalist id="seasonList"><option value="January"><option value="February"><option value="March"><option value="April"><option value="May"><option value="June"><option value="July"><option value="August"><option value="September"><option value="October"><option value="November"><option value="December"><option value="Spring"><option value="Summer"><option value="Autumn"><option value="Winter"><option value="Spring to summer"><option value="Year-round"><option value="Not in flower"></datalist>

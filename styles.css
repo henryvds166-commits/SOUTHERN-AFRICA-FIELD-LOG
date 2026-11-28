@@ -280,3 +280,21 @@ footer{flex-wrap:wrap;row-gap:6px}.copyright{flex-basis:100%;text-align:center;c
 .langsw button.active{background:#e6c98e;color:#183d32}
 a.qlink{text-decoration:none;display:inline-block}
 
+
+/* v19: quick/detailed form, bigger targets and text, welcome guide */
+.modeswitch{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 6px}
+.modeswitch button{border:0;background:#fff;color:var(--green);font:700 14px Inter,system-ui,sans-serif;padding:11px 20px;min-height:44px;cursor:pointer}
+.modeswitch button.active{background:var(--green);color:#fff}
+.modehint{margin:0 0 10px;font-size:13px;color:var(--muted)}
+#recordForm.quick .detail{display:none!important}
+.empty.guide{text-align:left;max-width:520px;margin:0 auto;font-size:16px;line-height:1.5}
+.empty.guide strong{display:block;font-size:19px;color:var(--green);margin-bottom:6px}
+.empty.guide ol{margin:6px 0 10px;padding-left:22px}.empty.guide li{margin:5px 0}
+.empty.guide small{color:var(--muted);font-size:13px}
+.eyebrow{font-size:12px}#brandTag{font-size:12px}.stats span{font-size:13px}.tab-count{font-size:13px}
+@media(max-width:760px){
+.langsw button{min-height:44px;min-width:44px;font-size:14px}
+.qlink,.seg button,.smallbtn,.reportquick .smallbtn,.toolbar select,.searchbox input{min-height:44px;font-size:14px}
+.searchbox{min-height:44px}.qlink{padding:10px 16px}
+}
+@media(max-width:760px){#reportFrom,#reportTo{min-height:44px}}

@@ -1,5 +1,14 @@
 /* Afrikaans translations (generated). Keys are the English interface texts. */
 window.I18N_AF={
+"Quick": "Vinnig",
+"Detailed": "Volledig",
+"Quick: photo, name, place and notes. Detailed: all scientific fields.": "Vinnig: foto, naam, plek en notas. Volledig: al die wetenskaplike velde.",
+"Welcome! Three easy steps": "Welkom! Drie maklike stappe",
+"Tap the green Add button above.": "Tik op die groen Voeg-by-knoppie hierbo.",
+"Take a photo and type any name you know, even just “red flower”.": "Neem ’n foto en tik enige naam wat jy ken, selfs net “rooi blom”.",
+"Take a photo and type the name of the place.": "Neem ’n foto en tik die naam van die plek.",
+"Tap Save. You can add more details later.": "Tik Stoor. Jy kan later meer besonderhede byvoeg.",
+"Everything works without internet.": "Alles werk sonder internet.",
 "e.g. Spoor about 9 cm wide, four toes, no claw marks, following the dry riverbed": "bv. Spoor ongeveer 9 cm breed, vier tone, geen kloumerke, langs die droë rivierbedding",
 "e.g. Andrew Bain\nBushmen\nLocal builders": "byvoorbeeld Andrew Bain, Khoi-san, leiers",
 "Jot down observations, plaque info, painting or story...": "waarnemings, gedenkplaat, rotstekening of storie",
@@ -7,7 +16,7 @@ window.I18N_AF={
 "OFFLINE FIELD GUIDE · EDUCATION & RESEARCH": "AFLYN VELDGIDS · ONDERWYS EN NAVORSING",
 "⬇ Install app": "⬇ Installeer toep",
 "Local log ready": "Plaaslike logboek gereed",
-"Online · local log ready": "Aanlyn · plaaslike logboek gereed",
+"Online · local log ready": "Aanlyn · plaaslike joernaalboek gereed",
 "Offline · local log ready": "Aflyn · plaaslike logboek gereed",
 "A new version of the app is ready.": "’n Nuwe weergawe van die toep is gereed.",
 "Update now": "Dateer nou op",
