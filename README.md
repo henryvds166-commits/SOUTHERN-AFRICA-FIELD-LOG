@@ -22,6 +22,10 @@ Learners, teachers, students, naturalists, citizen-science contributors, field r
 
 The camera panel offers lens/device selection when the browser exposes multiple cameras, and macro focus only when the camera reports support. Image stabilisation is enabled only where the device/browser exposes a compatible capability; otherwise it remains device-managed. Camera support varies by browser, hardware and secure-context permissions.
 
+## Language, sensitive places and donations
+
+Use the **EN / AF** buttons to switch the whole app (and reports) between English and Afrikaans. Tick **Sensitive place** on an entry to blur its GPS position (about 1, 10 or 50 km); the exact position is not kept. The **Donate** button opens a separate donation page (`donate.html`).
+
 ## Reports (PDF and Word), photos and backups
 
 Choose dates and sections under **Day or trip report & photos**, then create a **PDF** or an editable **Word document (.docx)** of that day or trip, with entries, photographs and a citation to the app. Each observation also has its own PDF action.

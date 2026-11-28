@@ -1,7 +1,18 @@
 const C=window.FLORA;
 const DB_NAME=C.dbName,DB_VERSION=3;
 const APP_NAME=C.name;
-const CITE='Created with '+APP_NAME+' \u00B7 \u00A9 2026 Henry van der Schyff';
+/* ---------- sensitive places: blur GPS positions ---------- */
+const BLUR={km1:{dp:2,km:1,need:3},km10:{dp:1,km:10,need:2},km50:{step:.5,km:50,need:2}};
+const blurNum=(v,level)=>{v=+v;const b=BLUR[level]||BLUR.km10;return b.step?Math.round(v/b.step)*b.step:+v.toFixed(b.dp);};
+const fmtBlur=(v,level)=>{const b=BLUR[level]||BLUR.km10;return blurNum(v,level).toFixed(b.step?1:b.dp);};
+function blurGps(g,level){return g?{lat:blurNum(g.lat,level),lon:blurNum(g.lon,level),acc:(BLUR[level]||BLUR.km10).km*1000,blurred:level}:null;}
+/* rounds any decimal-degree pair found in free text (our own GPS lines and typed coordinates) */
+function blurText(s,level){
+  const b=BLUR[level]||BLUR.km10,re=new RegExp('(-?\\d{1,3}\\.\\d{'+b.need+',})\\s*[,;]\\s*(-?\\d{1,3}\\.\\d{'+b.need+',})(\\s*\\(\\u00B1\\s*\\d+\\s*m\\))?','g');
+  return String(s||'').replace(re,(m,la,lo)=>`${fmtBlur(la,level)}, ${fmtBlur(lo,level)} (\u00B1${b.km} km)`);
+}
+const CITE_EN='Created with '+APP_NAME+' \u00B7 \u00A9 2026 Henry van der Schyff';
+const citeText=()=>T(CITE_EN);
 /* Three sections share one database. 'flora' keeps the original store name so existing observations are preserved. */
 const SPECIES_CATALOG=window.FIELD_SPECIES_DATA||{flora:[],fauna:[]};
 const SEC={
@@ -27,7 +38,7 @@ function deleteRecord(id,st=store()){return new Promise((resolve,reject)=>{const
 const escapeHTML=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const todayISO=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
-function fmtDate(d){if(!d)return'Date not recorded';const dt=new Date(d+'T00:00:00');return isNaN(dt)?escapeHTML(d):dt.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function fmtDate(d){if(!d)return'Date not recorded';const dt=new Date(d+'T00:00:00');return isNaN(dt)?escapeHTML(d):dt.toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'});}
 const isUnid=r=>!(r.genus||'').trim()&&!(r.species||'').trim();
 function sciName(r){const g=(r.genus||'').trim(),s=(r.species||'').trim();return g&&s?g+' '+s:g?g+' sp.':s||(r.commonNameEn||'').trim()||(r.commonNameAf||'').trim()||((r.tracks||'').trim()?'Unidentified tracks / spoor':'Unidentified');}
 const emptyLast=(a,b)=>!a?1:!b?-1:a.localeCompare(b);
@@ -84,7 +95,7 @@ function cardHTML(r){
   <div class="obs-body"><h3${isUnid(r)?' class="unid"':''}>${escapeHTML(sciName(r))}</h3>
   ${commonLine(r)?`<div class="common">${commonLine(r)}</div>`:''}
   <div class="obs-meta">${fmtDate(r.dateObserved)}${r.family?' · '+escapeHTML(r.family):''}</div>
-  ${pendingTag(r)}${r.floweringSeason?`<span class="tag">✿ ${escapeHTML(r.floweringSeason)}</span>`:''}${r.height?`<span class="tag">&#8597; ${escapeHTML(r.height)}</span>`:''}${r.tracks?'<span class="tag">&#128062; Tracks / spoor</span>':''}
+  ${r.sensitive?'<span class="tag sens">&#128274; Location blurred</span>':''}${pendingTag(r)}${r.floweringSeason?`<span class="tag">✿ ${escapeHTML(r.floweringSeason)}</span>`:''}${r.height?`<span class="tag">&#8597; ${escapeHTML(r.height)}</span>`:''}${r.tracks?'<span class="tag">&#128062; Tracks / spoor</span>':''}
   ${r.locality?`<div class="obs-note">${escapeHTML(r.locality)}</div>`:''}
   ${r.notes?`<div class="obs-note"><em>${escapeHTML(r.notes)}</em></div>`:''}
   <div class="card-actions"><button class="smallbtn" type="button" data-edit="${r.id}">Edit</button></div></div></article>`;
@@ -136,7 +147,7 @@ function render(){
     for(const r of filtered){const k=(r.dateObserved||'').slice(0,7);if(!by.has(k))by.set(k,[]);by.get(k).push(r);}
     $('obsGrid').innerHTML=[...by.keys()].sort((a,b)=>!a?1:!b?-1:b.localeCompare(a)).map(k=>{
       const list=by.get(k).sort(byNewest);
-      const label=k?new Date(k+'-01T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Date not recorded';
+      const label=k?new Date(k+'-01T00:00:00').toLocaleDateString(LOC(),{month:'long',year:'numeric'}):'Date not recorded';
       return `<details class="date-group" data-dkey="${escapeHTML(k)}"${closedDates.has(k)&&!filtering?'':' open'}><summary><span class="fam-name">${escapeHTML(label)}</span><span class="fam-count">${plural(list.length,'observation','observations')}</span></summary><div class="date-body">${itemsHTML(list)}</div></details>`;
     }).join('');
     return;
@@ -247,10 +258,10 @@ const macroCapable=()=>{const modes=Array.from(camCaps.focusMode||[]),fd=camCaps
 async function applyMacro(){
   const m=macroCapable(),adv=[];let note='';
   if(macroOn){
-    if(m.manual){adv.push({focusMode:'manual',focusDistance:m.fd.min});note='Close focus is on (the closest distance this camera allows). Use the slider if the picture is soft.';}
-    else if(m.single){adv.push({focusMode:'single-shot'});note='Tap the flower or animal on the picture to focus there.';}
+    if(m.manual){adv.push({focusMode:'manual',focusDistance:m.fd.min});note=T('Close focus is on (the closest distance this camera allows). Use the slider if the picture is soft.');}
+    else if(m.single){adv.push({focusMode:'single-shot'});note=T('Tap the flower or animal on the picture to focus there.');}
     else if(m.cont)adv.push({focusMode:'continuous'});
-    if(m.onLens)note='A macro lens is in use. '+note;
+    if(m.onLens)note=T('A macro lens is in use.')+' '+note;
   }else if(m.cont)adv.push({focusMode:'continuous'});
   const fdw=$('camFocusDistWrap');
   if(macroOn&&m.manual){const s=$('camFocusDist');s.min=m.fd.min;s.max=m.fd.max;s.step=m.fd.step||((m.fd.max-m.fd.min)/50)||0.01;s.value=m.fd.min;fdw.classList.remove('hidden');}else fdw.classList.add('hidden');
@@ -259,7 +270,7 @@ async function applyMacro(){
   $('camFallback').classList.toggle('hidden',!(macroOn&&!real));
   $('camFallbackNote').textContent=macroOn&&!real?'This browser cannot switch your phone to its macro lens or close focus. For a true macro photo, open your phone\u2019s own camera app below, choose its Macro mode (flower icon), take the photo and it is added here.':'';
   if(macroOn){
-    $('camEnhanceStatus').textContent=(note?note+' ':'')+(real||m.single?'':'Move back until the focus bar fills, and use Zoom if it is available. ')+'Rest your elbows on something and let the focus bar fill, then tap Save photo.';
+    $('camEnhanceStatus').textContent=(note?note+' ':'')+(real||m.single?'':T('Move back until the focus bar fills, and use Zoom if it is available.')+' ')+T('Rest your elbows on something and let the focus bar fill, then tap Save photo.');
   }
   try{if(adv.length&&camTrack)await camTrack.applyConstraints({advanced:adv});}catch{}
 }
@@ -452,6 +463,7 @@ function openForm(r){
   $('family').value=r?.family||'';$('genus').value=r?.genus||'';$('species').value=r?.species||'';
   $('dateObserved').value=r?r.dateObserved||'':todayISO();
   $('commonNameEn').value=r?.commonNameEn||'';$('commonNameAf').value=r?.commonNameAf||'';
+  $('sensitive').checked=!!r?.sensitive;$('blurLevel').value=r?.blurLevel||'km10';$('sensLevelWrap').classList.toggle('hidden',!r?.sensitive);
   $('locality').value=r?.locality||'';$('floweringSeason').value=r?.floweringSeason||'';$('plantHeight').value=r?.height||'';$('tracks').value=r?.tracks||'';$('notes').value=r?.notes||'';
   $('photo').value='';currentPhotos=[...photosOf(r||{})];renderPhotos();
   $('speciesLookup').value='';$('speciesSuggestions').innerHTML='';$('speciesSuggestions').classList.add('hidden');$('speciesLookup').setAttribute('aria-expanded','false');$('speciesLookupHint').textContent='Search the built-in Southern African reference list, then select a result to fill in its names.';
@@ -466,7 +478,7 @@ $('useGps').onclick=()=>{
   if(!navigator.geolocation){msg.textContent='GPS is not available on this device.';return;}
   msg.textContent='Finding position...';
   navigator.geolocation.getCurrentPosition(p=>{
-    const t=`GPS ${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} (±${Math.round(p.coords.accuracy)} m)`;
+    const lv=$('blurLevel').value,t=$('sensitive').checked?`GPS ${fmtBlur(p.coords.latitude,lv)}, ${fmtBlur(p.coords.longitude,lv)} (±${BLUR[lv].km} km)`:`GPS ${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} (±${Math.round(p.coords.accuracy)} m)`;
     const l=$('locality');l.value=l.value.trim()?l.value.trim()+'\n'+t:t;msg.textContent='Position added.';
   },err=>{msg.textContent=err.code===1?'Location permission was denied.':'Could not get a position. Try outdoors.';},{enableHighAccuracy:true,timeout:20000,maximumAge:30000});
 };
@@ -482,6 +494,7 @@ $('recordForm').onsubmit=async e=>{
   if(SEC[cur].season)rec.floweringSeason=$('floweringSeason').value.trim();
   if(cur==='flora')rec.height=$('plantHeight').value.trim();
   if(cur==='fauna')rec.tracks=tr;
+  if($('sensitive').checked){const lv=$('blurLevel').value;rec.sensitive=true;rec.blurLevel=lv;rec.locality=blurText(rec.locality,lv);rec.notes=blurText(rec.notes,lv);if(rec.tracks)rec.tracks=blurText(rec.tracks,lv);}
   try{await saveRecord(rec);}catch(err){alert('Could not save. The device storage may be full.');return;}
   data[cur]=await allRecords();$('recordDialog').close();render();toast('Observation saved');autoSavePhotos(cur,rec);
 };
@@ -495,14 +508,16 @@ $('deleteRecord').onclick=async()=>{
 /* ---------- export / import ---------- */
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 $('exportData').onclick=()=>{download(new Blob([JSON.stringify({format:C.exportFormat,version:3,exportedAt:new Date().toISOString(),flora:data.flora,fauna:data.fauna,culture:data.culture},null,2)],{type:'application/json'}),C.backupFile);markBackup();};
-const csvCols=()=>SEC[cur].season?['family','genus','species','commonNameEn','commonNameAf','dateObserved','locality','floweringSeason','height','notes']:['family','genus','species','commonNameEn','commonNameAf','dateObserved','locality','tracks','notes'];
+const csvCols=()=>SEC[cur].season?['family','genus','species','commonNameEn','commonNameAf','dateObserved','locality','floweringSeason','height','notes','sensitive','blurLevel']:['family','genus','species','commonNameEn','commonNameAf','dateObserved','locality','tracks','notes','sensitive','blurLevel'];
 $('exportCsv').onclick=()=>{
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  if(cur==='culture'){const cc=['title','era','province','town','country','roles','notes','visitDate','latitude','longitude','capturedAt'];const flat=r=>({...r,visitDate:visitDate(r),latitude:r.gps?r.gps.lat:'',longitude:r.gps?r.gps.lon:''});download(new Blob(['\uFEFF'+[cc.join(','),...data.culture.map(r=>{const f=flat(r);return cc.map(c=>q(f[c])).join(',');})].join('\r\n')],{type:'text/csv;charset=utf-8'}),C.backupFile.replace(/\.json$/,'-culture.csv'));toast('Exported culture & sites as CSV (photographs are only included in the JSON backup)');return;}
+  if(cur==='culture'){const cc=['title','era','province','town','country','roles','notes','visitDate','latitude','longitude','capturedAt','sensitive','blurLevel'];const flat=r=>({...r,visitDate:visitDate(r),latitude:r.gps?r.gps.lat:'',longitude:r.gps?r.gps.lon:''});download(new Blob(['\uFEFF'+[cc.join(','),...data.culture.map(r=>{const f=flat(r);return cc.map(c=>q(f[c])).join(',');})].join('\r\n')],{type:'text/csv;charset=utf-8'}),C.backupFile.replace(/\.json$/,'-culture.csv'));toast('Exported culture & sites as CSV (photographs are only included in the JSON backup)');return;}
   const cols=csvCols();
   download(new Blob(['\uFEFF'+[cols.join(','),...recs().map(r=>cols.map(c=>q(r[c])).join(','))].join('\r\n')],{type:'text/csv;charset=utf-8'}),C.backupFile.replace(/\.json$/,'-'+SEC[cur].noun+'.csv'));
   toast('Exported '+SEC[cur].noun+' as CSV (photographs are only included in the JSON backup)');
 };
+const CSV_ALIAS={familie:'family',spesie:'species','engelse algemene naam':'commonNameEn','afrikaanse algemene naam':'commonNameAf','datum waargeneem':'dateObserved',lokaliteit:'locality',blomseisoen:'floweringSeason',hoogte:'height',spore:'tracks',notas:'notes',titel:'title',provinsie:'province',dorp:'town',land:'country',rolspelers:'roles',veldnotas:'notes',besoekdatum:'visitDate',breedtegraad:'latitude',lengtegraad:'longitude'};
+function aliasCsvRow(r){const o={...r};for(const k of Object.keys(r)){const t=CSV_ALIAS[k.trim().toLowerCase()];if(t&&(o[t]===undefined||o[t]===''))o[t]=r[k];}return o;}
 function parseCSV(s){s=s.replace(/^\uFEFF/,'');const rows=[];let row=[],v='',q=false;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='"'&&s[i+1]==='"'){v+='"';i++;}else if(c==='"')q=false;else v+=c;}else if(c==='"')q=true;else if(c===','){row.push(v);v='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);rows.push(row);row=[];v='';}else v+=c;}if(v!==''||row.length){row.push(v);rows.push(row);}const head=(rows.shift()||[]).map(h=>h.trim());return rows.filter(r=>r.some(x=>x.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,(r[i]||'').trim()])));}
 const recKey=r=>norm((r.genus||'')+' '+(r.species||'')+' '+(r.commonNameEn||'')+' '+(r.commonNameAf||''))+'|'+(r.dateObserved||'')+'|'+norm(r.locality);
 async function importInto(sec,rows){
@@ -514,6 +529,7 @@ async function importInto(sec,rows){
     if(!r||(!(r.genus||'').trim()&&!(r.species||'').trim()&&!(r.commonNameEn||'').trim()&&!(r.commonNameAf||'').trim()&&!(r.tracks||'').trim())){skipped++;continue;}
     const rec={id:r.id||crypto.randomUUID(),family:(r.family||'').trim(),genus:(r.genus||'').trim(),species:(r.species||'').trim(),commonNameEn:(r.commonNameEn||'').trim(),commonNameAf:(r.commonNameAf||'').trim(),dateObserved:r.dateObserved||'',locality:r.locality||'',notes:r.notes||'',photos:photosOf(r),createdAt:r.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
     if(SEC[sec].season)rec.floweringSeason=r.floweringSeason||'';
+    if(r.sensitive){rec.sensitive=true;rec.blurLevel=r.blurLevel||'km10';rec.locality=blurText(rec.locality,rec.blurLevel);rec.notes=blurText(rec.notes,rec.blurLevel);}
     if(sec==='flora')rec.height=r.height||'';
     if(sec==='fauna')rec.tracks=r.tracks||'';
     if(ids.has(rec.id)){await saveRecord(rec,st);updated++;continue;}
@@ -528,10 +544,10 @@ $('importFile').onchange=async e=>{
   try{
     const text=await file.text();const jobs=[];
     if(file.name.toLowerCase().endsWith('.csv')){
-      const rows=cur==='culture'?parseCSV(text).map(cultureFromCsv):parseCSV(text).map(r=>{
+      const rows=cur==='culture'?parseCSV(text).map(aliasCsvRow).map(cultureFromCsv):parseCSV(text).map(aliasCsvRow).map(r=>{
         let genus=r.genus||'',species=r.species||'';
         if(!genus&&!species&&r.scientificName){const p=r.scientificName.split(/\s+/);genus=p.shift()||'';species=p.join(' ');}
-        return{family:r.family,genus,species,commonNameEn:r.commonNameEn||r.commonName||r.english||'',commonNameAf:r.commonNameAf||r.afrikaans||'',dateObserved:r.dateObserved||r.date||'',locality:r.locality||'',floweringSeason:r.floweringSeason||r.flowering||'',height:r.height||'',tracks:r.tracks||'',notes:r.notes||r.researchNotes||''};
+        return{family:r.family,genus,species,commonNameEn:r.commonNameEn||r.commonName||r.english||'',commonNameAf:r.commonNameAf||r.afrikaans||'',dateObserved:r.dateObserved||r.date||'',locality:r.locality||'',floweringSeason:r.floweringSeason||r.flowering||'',height:r.height||'',tracks:r.tracks||'',notes:r.notes||r.researchNotes||'',sensitive:/^(true|yes|1)$/i.test(r.sensitive||''),blurLevel:r.blurLevel||''};
       });
       jobs.push([cur,rows]);
     }else{
@@ -582,7 +598,7 @@ function toast(msg,undo,label='Undo'){
 /* ---------- Android back button closes the open window instead of leaving the app ---------- */
 const modalStack=[];let ignorePops=0;
 function openModal(d){d.showModal();history.pushState({m:d.id},'');modalStack.push(d);}
-['recordDialog','siteDialog','cameraDialog','photoDialog','donateDialog','guidesDialog','manualDialog'].forEach(id=>{
+['recordDialog','siteDialog','cameraDialog','photoDialog','guidesDialog','manualDialog'].forEach(id=>{
   const d=$(id);
   d.addEventListener('close',()=>{if(d._byPop){d._byPop=false;return;}const i=modalStack.lastIndexOf(d);if(i<0)return;modalStack.splice(i,1);ignorePops++;history.back();});
 });
@@ -596,19 +612,19 @@ addEventListener('popstate',()=>{
 const PROVINCE_OUTSIDE='Outside South Africa';
 let sitePhotosCur=[],siteGpsData=null,siteGpsState='';
 const visitDate=r=>r.visitDate||(r.capturedAt?new Date(new Date(r.capturedAt).getTime()-new Date(r.capturedAt).getTimezoneOffset()*60000).toISOString().slice(0,10):'');
-const placeOf=r=>r.province===PROVINCE_OUTSIDE?(r.country||PROVINCE_OUTSIDE):(r.province||'Place not specified');
-const fmtStamp=d=>{const dt=new Date(d);return isNaN(dt)?'':dt.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});};
+const placeOf=r=>r.province===PROVINCE_OUTSIDE?(r.country||T(PROVINCE_OUTSIDE)):T(r.province||'Place not specified');
+const fmtStamp=d=>{const dt=new Date(d);return isNaN(dt)?'':dt.toLocaleString(LOC(),{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});};
 const siteName=r=>(r.title||'').replace(/\s*\n\s*/g,' ').trim()||('Site visit: '+(r.town||placeOf(r)));
 const siteHeadHTML=r=>escapeHTML((r.title||'').trim()||('Site visit: '+(r.town||placeOf(r)))).replace(/\n/g,'<br>');
 const siteNewest=(a,b)=>(b.capturedAt||'').localeCompare(a.capturedAt||'')||(visitDate(b)).localeCompare(visitDate(a));
-const gpsText=g=>g?`${(+g.lat).toFixed(5)}, ${(+g.lon).toFixed(5)}${g.acc?` (±${Math.round(g.acc)} m)`:''}`:'';
+const gpsText=g=>g?(g.blurred?`${fmtBlur(g.lat,g.blurred)}, ${fmtBlur(g.lon,g.blurred)} (±${BLUR[g.blurred].km} km)`:`${(+g.lat).toFixed(5)}, ${(+g.lon).toFixed(5)}${g.acc?` (±${Math.round(g.acc)} m)`:''}`):'';
 function siteCard(r){
   const ph=photosOf(r);
   return `<article class="obs-card" data-id="${r.id}" tabindex="0" role="button" aria-label="Edit ${escapeHTML(siteName(r))}">
   <div class="obs-image">${ph.length?`<img src="${ph[0]}" alt="" loading="lazy">`:iconFor()}${ph.length>1?`<span class="photobadge">&#128247; ${ph.length}</span>`:''}</div>
   <div class="obs-body"><h3 class="unid">${siteHeadHTML(r)}</h3>
-  <div class="obs-meta">${fmtDate(visitDate(r))} · ${escapeHTML(r.town||'')}${r.province&&r.province!==PROVINCE_OUTSIDE?', '+escapeHTML(r.province):r.country?', '+escapeHTML(r.country):''}</div>
-  ${r.era?`<span class="tag">&#128368; ${escapeHTML(r.era)}</span>`:''}${r.gps?'<span class="tag">&#128205; GPS saved</span>':''}
+  <div class="obs-meta">${fmtDate(visitDate(r))} · ${escapeHTML(r.town||'')}${r.province&&r.province!==PROVINCE_OUTSIDE?', '+escapeHTML(T(r.province)):r.country?', '+escapeHTML(r.country):''}</div>
+  ${r.era?`<span class="tag">&#128368; ${escapeHTML(r.era)}</span>`:''}${r.sensitive?'<span class="tag sens">&#128274; Location blurred</span>':(r.gps?'<span class="tag">&#128205; GPS saved</span>':'')}
   ${r.roles?`<div class="obs-note">&#128101; ${escapeHTML(r.roles.replace(/\s*\n+\s*/g,', '))}</div>`:''}
   ${r.notes?`<div class="obs-note"><em>${escapeHTML(r.notes)}</em></div>`:''}
   <div class="card-actions"><button class="smallbtn" type="button" data-edit="${r.id}">Edit</button></div></div></article>`;
@@ -644,7 +660,7 @@ function renderCulture(){
     for(const r of filtered){const k=visitDate(r).slice(0,7);if(!by.has(k))by.set(k,[]);by.get(k).push(r);}
     $('obsGrid').innerHTML=[...by.keys()].sort((a,b)=>!a?1:!b?-1:b.localeCompare(a)).map(k=>{
       const list=by.get(k).sort(siteNewest);
-      const label=k?new Date(k+'-01T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Date not recorded';
+      const label=k?new Date(k+'-01T00:00:00').toLocaleDateString(LOC(),{month:'long',year:'numeric'}):'Date not recorded';
       return `<details class="date-group" data-dkey="${escapeHTML(k)}"${closedDates.has(k)&&!filtering?'':' open'}><summary><span class="fam-name">${escapeHTML(label)}</span><span class="fam-count">${plural(list.length,'visit','visits')}</span></summary><div class="date-body">${siteItems(list)}</div></details>`;
     }).join('');
     return;
@@ -671,7 +687,10 @@ $('sitePhotoGrid').addEventListener('click',e=>{
 });
 $('siteTakePhoto').onclick=()=>openCamera('site');
 function getGps(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('unavailable'));return;}navigator.geolocation.getCurrentPosition(p=>resolve({lat:+p.coords.latitude.toFixed(6),lon:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy||0)}),reject,{enableHighAccuracy:true,timeout:15000,maximumAge:60000});});}
-function showSiteGps(){$('siteGps').textContent=siteGpsData?gpsText(siteGpsData):(siteGpsState||'Not captured yet');}
+function showSiteGps(){
+  const g=siteGpsData&&$('siteSensitive')&&$('siteSensitive').checked?blurGps(siteGpsData,$('siteBlurLevel').value):siteGpsData;
+  $('siteGps').textContent=g?gpsText(g):(siteGpsState||'Not captured yet');
+}
 async function captureSiteGps(){
   siteGpsState='Finding GPS position…';showSiteGps();
   try{siteGpsData=await getGps();siteGpsState='';}
@@ -693,6 +712,7 @@ function openSite(r){
   $('siteRoles').value=r?.roles||'';$('siteNotes').value=r?.notes||'';
   $('siteDate').value=r?visitDate(r):todayISO();
   sitePhotosCur=[...photosOf(r||{})];renderSitePhotos();
+  $('siteSensitive').checked=!!r?.sensitive;$('siteBlurLevel').value=r?.blurLevel||'km10';$('siteSensLevelWrap').classList.toggle('hidden',!r?.sensitive);
   siteGpsData=r?.gps||null;siteGpsState='';showSiteGps();
   $('siteStamp').textContent=r?('Saved to diary: '+fmtStamp(r.capturedAt)):('Will be saved with today’s date and time ('+fmtStamp(new Date())+') and your GPS position.');
   toggleCountry();
@@ -700,10 +720,13 @@ function openSite(r){
   autoGrow($('siteNotes'));
   if(!r)captureSiteGps();
 }
+$('sensitive').onchange=e=>$('sensLevelWrap').classList.toggle('hidden',!e.target.checked);
+$('siteSensitive').onchange=()=>{$('siteSensLevelWrap').classList.toggle('hidden',!$('siteSensitive').checked);showSiteGps();};
+$('siteBlurLevel').onchange=showSiteGps;
 $('closeSite').onclick=$('cancelSite').onclick=()=>$('siteDialog').close();
 function readSite(){
   const province=$('siteProvince').value;
-  return{title:$('siteTitle').value.trim(),era:$('siteEra').value.trim(),province:province==='__outside'?PROVINCE_OUTSIDE:province,town:$('siteTown').value.trim(),country:province==='__outside'?$('siteCountry').value.trim():'',roles:$('siteRoles').value.trim(),notes:$('siteNotes').value.trim(),visitDate:$('siteDate').value||todayISO(),gps:siteGpsData||null,photos:[...sitePhotosCur]};
+  return{title:$('siteTitle').value.trim(),era:$('siteEra').value.trim(),province:province==='__outside'?PROVINCE_OUTSIDE:province,town:$('siteTown').value.trim(),country:province==='__outside'?$('siteCountry').value.trim():'',roles:$('siteRoles').value.trim(),notes:$('siteNotes').value.trim(),visitDate:$('siteDate').value||todayISO(),gps:($('siteSensitive').checked&&siteGpsData)?blurGps(siteGpsData,$('siteBlurLevel').value):(siteGpsData||null),sensitive:$('siteSensitive').checked,blurLevel:$('siteSensitive').checked?$('siteBlurLevel').value:'',photos:[...sitePhotosCur]};
 }
 $('siteForm').onsubmit=async e=>{
   e.preventDefault();
@@ -728,7 +751,7 @@ async function importCulture(rows){
   const have=new Set(data.culture.map(key));let added=0,updated=0,skipped=0;
   for(const r of rows){
     if(!r||(!(r.town||'').trim()&&!(r.title||'').trim()&&!(r.notes||'').trim())){skipped++;continue;}
-    const rec={id:r.id||crypto.randomUUID(),title:r.title||'',era:r.era||'',province:r.province||'',town:r.town||'',country:r.country||'',roles:r.roles||'',notes:r.notes||'',visitDate:r.visitDate||'',gps:r.gps||null,photos:photosOf(r),capturedAt:r.capturedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+    const rec={id:r.id||crypto.randomUUID(),sensitive:!!r.sensitive,blurLevel:r.blurLevel||'',title:r.title||'',era:r.era||'',province:r.province||'',town:r.town||'',country:r.country||'',roles:r.roles||'',notes:r.notes||'',visitDate:r.visitDate||'',gps:r.gps||null,photos:photosOf(r),capturedAt:r.capturedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
     if(ids.has(rec.id)){await saveRecord(rec,st);updated++;continue;}
     if(have.has(key(rec))){skipped++;continue;}
     await saveRecord(rec,st);have.add(key(rec));ids.add(rec.id);added++;
@@ -737,7 +760,7 @@ async function importCulture(rows){
 }
 function cultureFromCsv(r){
   const lat=parseFloat(r.latitude),lon=parseFloat(r.longitude);
-  return{title:r.title||'',era:r.era||'',province:r.province||'',town:r.town||'',country:r.country||'',roles:r.roles||'',notes:r.notes||'',visitDate:r.visitDate||'',capturedAt:r.capturedAt||'',gps:(isFinite(lat)&&isFinite(lon))?{lat,lon,acc:0}:null};
+  return{title:r.title||'',era:r.era||'',province:r.province||'',town:r.town||'',country:r.country||'',roles:r.roles||'',notes:r.notes||'',visitDate:r.visitDate||'',capturedAt:r.capturedAt||'',sensitive:/^(true|yes|1)$/i.test(r.sensitive||''),blurLevel:r.blurLevel||'',gps:(isFinite(lat)&&isFinite(lon))?(/^(true|yes|1)$/i.test(r.sensitive||'')?blurGps({lat,lon},r.blurLevel||'km10'):{lat,lon,acc:0}):null};
 }
 
 /* ---------- day report: PDF ---------- */
@@ -745,15 +768,16 @@ const KCOLOR={flora:'#2e7d5b',fauna:'#9a5b23',culture:'#7a2f1b'};
 const KLABEL={flora:'Flora',fauna:'Fauna',culture:'Cultural & tourist sites'};
 const _loaded={};
 function loadScript(src){return _loaded[src]||(_loaded[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete _loaded[src];rej(new Error('Could not load the report tools. Open the app once while online, then try again.'));};document.head.appendChild(s);}));}
-const longDate=d=>{if(!d)return'';const dt=new Date(d+'T00:00:00');return isNaN(dt)?d:dt.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});};
+const longDate=d=>{if(!d)return'';const dt=new Date(d+'T00:00:00');return isNaN(dt)?d:dt.toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'});};
+const privacyNote=r=>r.sensitive?T(`Sensitive place: location blurred to about ${(BLUR[r.blurLevel||'km10']||BLUR.km10).km} km`):'';
 function entryFromRecord(sec,r){
   if(sec==='culture'){
-    const where=[r.town,r.province===PROVINCE_OUTSIDE?r.country:r.province].filter(Boolean).join(', ');
+    const where=[r.town,r.province===PROVINCE_OUTSIDE?r.country:T(r.province)].filter(Boolean).join(', ');
     return{kind:'culture',id:r.id,date:visitDate(r),title:siteName(r),italic:false,sub:where,photos:photosOf(r),
-      rows:[['Historical date / era',r.era],['Visited',longDate(visitDate(r))+(r.capturedAt?', '+new Date(r.capturedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'')],['GPS',gpsText(r.gps)],['Role players',r.roles],['Field notes / story',r.notes]]};
+      rows:[['Historical date / era',r.era],['Visited',longDate(visitDate(r))+(r.capturedAt?', '+new Date(r.capturedAt).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'}):'')],['GPS',gpsText(r.gps)],['Location privacy',privacyNote(r)],['Role players',r.roles],['Field notes / story',r.notes]]};
   }
   return{kind:sec,id:r.id,date:r.dateObserved||'',title:sciName(r),italic:!isUnid(r),sub:commonLine(r).replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"'),photos:photosOf(r),
-    rows:[['Family',r.family],['Date observed',longDate(r.dateObserved)],['Locality / specimen',r.locality],...(sec==='flora'?[['Flowering season',r.floweringSeason],['Height of plant / tree',r.height]]:[['Tracks / spoor',r.tracks]]),['Research notes',r.notes]]};
+    rows:[['Family',r.family],['Date observed',longDate(r.dateObserved)],['Locality / specimen',r.locality],['Location privacy',privacyNote(r)],...(sec==='flora'?[['Flowering season',r.floweringSeason],['Height of plant / tree',r.height]]:[['Tracks / spoor',r.tracks]]),['Research notes',r.notes]]};
 }
 function selectedEntries(){
   const from=$('reportFrom').value,to=$('reportTo').value,out=[];
@@ -778,8 +802,8 @@ $('reportToday').onclick=()=>{$('reportFrom').value=$('reportTo').value=todayISO
 $('reportAll').onclick=()=>{$('reportFrom').value=$('reportTo').value='';updateReportCount();};
 function reportMeta(entries){
   const from=$('reportFrom').value,to=$('reportTo').value,n={flora:0,fauna:0,culture:0};entries.forEach(x=>n[x.kind]++);
-  const range=!from&&!to?'All dates':from===to?longDate(from):`${longDate(from)||'Start'} to ${longDate(to)||'today'}`;
-  return{title:from&&from===to?'My day in Southern Africa':'My Southern Africa field notes',subtitle:range,counts:`${n.flora} flora   ·   ${n.fauna} fauna   ·   ${n.culture} cultural sites`,slug:from&&from===to?from:(from||to?`${from||'start'}_to_${to||'now'}`:'all')};
+  const range=!from&&!to?T('All dates'):from===to?longDate(from):`${longDate(from)||T('Start')} ${T('to')} ${longDate(to)||T('today')}`;
+  return{title:T(from&&from===to?'My day in Southern Africa':'My Southern Africa field notes'),subtitle:range,counts:`${n.flora} ${T('flora')}   ·   ${n.fauna} ${T('fauna')}   ·   ${n.culture} ${T('cultural sites')}`,slug:from&&from===to?from:(from||to?`${from||'start'}_to_${to||'now'}`:'all')};
 }
 const _imgCache=new Map();
 function prepImage(src,max=900,q=.75){
@@ -814,20 +838,20 @@ async function buildPdf(entries,meta){
   let last=null;
   for(const e of entries){
     const imgs=[];for(const src of e.photos){const p=await prepImage(src);if(p)imgs.push(p);}
-    const tf=e.italic?FBI:FB,titleLines=wrap(e.title,tf,14,cw),subLines=e.sub?wrap(e.sub,F,10.5,cw):[];
+    const tf=e.italic?FBI:FB,titleLines=wrap(T(e.title),tf,14,cw),subLines=e.sub?wrap(e.sub,F,10.5,cw):[];
     const rowLines=e.rows.filter(([,v])=>v&&String(v).trim()).map(([lab,val])=>[lab,wrap(val,F,10,cw-112)]);
     const gap=8,cols=imgs.length===1?1:imgs.length===2?2:3,bw=(cw-gap*(cols-1))/cols,bh=Math.min(bw*.75,230);
     const textH=titleLines.length*19+subLines.length*15+4+rowLines.reduce((n,[,l])=>n+l.length*13.5+3,0);
     const needed=textH+(imgs.length?bh+gap+8:0);
     const barH=e.kind!==last?34:0;
     if(needed+barH<H-M-BOTTOM-40)ensure(needed+barH);else ensure(90+barH);   /* keep a whole entry (and its section heading) together when it fits on one page */
-    if(barH){page.drawRectangle({x:M,y:y-20,width:cw,height:20,color:hex(KCOLOR[e.kind])});page.drawText(pdfText(KLABEL[e.kind]).toUpperCase(),{x:M+8,y:y-14,font:FB,size:10,color:WHITE});y-=34;last=e.kind;}
+    if(barH){page.drawRectangle({x:M,y:y-20,width:cw,height:20,color:hex(KCOLOR[e.kind])});page.drawText(pdfText(T(KLABEL[e.kind])).toUpperCase(),{x:M+8,y:y-14,font:FB,size:10,color:WHITE});y-=34;last=e.kind;}
     for(const l of titleLines){ensure(19);page.drawText(l,{x:M,y:y-14,font:tf,size:14,color:GREEN});y-=19;}
     for(const l of subLines){ensure(15);page.drawText(l,{x:M,y:y-10.5,font:F,size:10.5,color:GREY});y-=15;}
     y-=4;
     for(const [lab,lines] of rowLines){
       ensure(15);
-      page.drawText(pdfText(lab),{x:M,y:y-10,font:FB,size:9,color:GREY});
+      page.drawText(pdfText(T(lab)),{x:M,y:y-10,font:FB,size:9,color:GREY});
       lines.forEach((l,i)=>{if(i>0)ensure(14);page.drawText(l,{x:M+112,y:y-10,font:F,size:10,color:INK});y-=13.5;});
       y-=3;
     }
@@ -847,8 +871,8 @@ async function buildPdf(entries,meta){
   }
   const pages=doc.getPages();
   pages.forEach((p,i)=>{
-    p.drawText(pdfText(CITE),{x:M,y:24,font:F,size:7.5,color:rgb(.5,.55,.52)});
-    const t=`Page ${i+1} of ${pages.length}`;p.drawText(t,{x:W-M-F.widthOfTextAtSize(t,7.5),y:24,font:F,size:7.5,color:rgb(.5,.55,.52)});
+    p.drawText(pdfText(citeText()),{x:M,y:24,font:F,size:7.5,color:rgb(.5,.55,.52)});
+    const t=`${T('Page')} ${i+1} ${T('of')} ${pages.length}`;p.drawText(t,{x:W-M-F.widthOfTextAtSize(t,7.5),y:24,font:F,size:7.5,color:rgb(.5,.55,.52)});
   });
   return new Blob([await doc.save()],{type:'application/pdf'});
 }
@@ -869,11 +893,12 @@ async function runReport(entries,meta,btn){
   finally{if(btn){btn.innerHTML=label;}updateReportCount();}
 }
 $('makePdf').onclick=()=>{const e=selectedEntries();if(e.length)runReport(e,reportMeta(e),$('makePdf'));};
-function singleReport(entry,btn){const meta={title:entry.title,subtitle:KLABEL[entry.kind],counts:'',slug:(entry.title||'entry').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'entry'};runReport([entry],meta,btn);}
+function singleReport(entry,btn){const meta={title:entry.title,subtitle:T(KLABEL[entry.kind]),counts:'',slug:(entry.title||'entry').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'entry'};runReport([entry],meta,btn);}
 $('pdfOne').onclick=()=>{
   const genus=$('genus').value.trim(),species=$('species').value.trim(),cEn=$('commonNameEn').value.trim(),cAf=$('commonNameAf').value.trim();
   if(!genus&&!species&&!cEn&&!cAf&&!$('tracks').value.trim()){alert('Please enter a name first.');return;}
   const r={family:$('family').value.trim(),genus,species,commonNameEn:cEn,commonNameAf:cAf,dateObserved:$('dateObserved').value,locality:$('locality').value.trim(),floweringSeason:$('floweringSeason').value.trim(),height:$('plantHeight').value.trim(),tracks:$('tracks').value.trim(),notes:$('notes').value.trim(),photos:[...currentPhotos]};
+  if($('sensitive').checked){const lv=$('blurLevel').value;r.sensitive=true;r.blurLevel=lv;r.locality=blurText(r.locality,lv);r.notes=blurText(r.notes,lv);r.tracks=blurText(r.tracks,lv);}
   singleReport(entryFromRecord(cur,r),$('pdfOne'));
 };
 $('pdfSite').onclick=()=>{
@@ -938,11 +963,11 @@ async function buildDocx(entries,meta){
   body+=wPara('',{after:120});
   let last=null;
   for(const e of entries){
-    if(e.kind!==last){body+=wPara(wRun(KLABEL[e.kind].toUpperCase(),{b:1,color:'FFFFFF',sz:21}),{style:'Heading1',keep:1,fill:KCOLOR[e.kind].slice(1),before:240,after:120});last=e.kind;}
-    body+=wPara(wRun(e.title,{i:e.italic,b:1,color:'183D32',sz:30}),{style:'Heading2',keep:1});
+    if(e.kind!==last){body+=wPara(wRun(T(KLABEL[e.kind]).toUpperCase(),{b:1,color:'FFFFFF',sz:21}),{style:'Heading1',keep:1,fill:KCOLOR[e.kind].slice(1),before:240,after:120});last=e.kind;}
+    body+=wPara(wRun(T(e.title),{i:e.italic,b:1,color:'183D32',sz:30}),{style:'Heading2',keep:1});
     if(e.sub)body+=wPara(wRun(e.sub,{color:'55655C',sz:21}),{keep:1,after:80});
     const rows=e.rows.filter(([,v])=>v&&String(v).trim());
-    if(rows.length)body+=wTable([2300,PAGEW-2300],rows.map(([l,v])=>`<w:tc><w:tcPr><w:tcW w:w="2300" w:type="dxa"/></w:tcPr>${wPara(wRun(l,{b:1,color:'55655C',sz:18}),{after:0,keep:1})}</w:tc><w:tc><w:tcPr><w:tcW w:w="${PAGEW-2300}" w:type="dxa"/></w:tcPr>${wPara(wRun(v,{sz:20}),{after:0,keep:1})}</w:tc>`),{lines:1});
+    if(rows.length)body+=wTable([2300,PAGEW-2300],rows.map(([l,v])=>`<w:tc><w:tcPr><w:tcW w:w="2300" w:type="dxa"/></w:tcPr>${wPara(wRun(T(l),{b:1,color:'55655C',sz:18}),{after:0,keep:1})}</w:tc><w:tc><w:tcPr><w:tcW w:w="${PAGEW-2300}" w:type="dxa"/></w:tcPr>${wPara(wRun(v,{sz:20}),{after:0,keep:1})}</w:tc>`),{lines:1});
     const imgs=[];for(const src of e.photos){const p=await prepImage(src,1000,.78);if(p)imgs.push(p);}
     if(imgs.length){
       const cols=imgs.length===1?1:imgs.length===2?2:3,cw=Math.floor(PAGEW/cols),maxW=cw/1440-0.15,maxH=cols===1?3.6:cols===2?2.7:2.1;
@@ -961,8 +986,8 @@ async function buildDocx(entries,meta){
   const doc=`${X0}<w:document ${NS}><w:body>${body}<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const fr=(t,x='')=>`<w:r><w:rPr><w:color w:val="7A8A82"/><w:sz w:val="16"/></w:rPr>${x}<w:t xml:space="preserve">${xmlEsc(t)}</w:t></w:r>`;
   const fld=(ins,v)=>`<w:fldSimple w:instr=" ${ins} "><w:r><w:rPr><w:color w:val="7A8A82"/><w:sz w:val="16"/></w:rPr><w:t>${v}</w:t></w:r></w:fldSimple>`;
-  const footer=`${X0}<w:ftr ${NS}><w:p><w:pPr><w:pStyle w:val="Footer"/><w:tabs><w:tab w:val="right" w:pos="${PAGEW}"/></w:tabs></w:pPr>${fr(CITE)}<w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:tab/></w:r>${fr('Page ')}${fld('PAGE','1')}${fr(' of ')}${fld('NUMPAGES','1')}</w:p></w:ftr>`;
-  const styles=`${X0}<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="en-ZA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="40"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="183D32"/><w:sz w:val="30"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="center" w:pos="4819"/><w:tab w:val="right" w:pos="9638"/></w:tabs><w:spacing w:after="0"/></w:pPr></w:style></w:styles>`;
+  const footer=`${X0}<w:ftr ${NS}><w:p><w:pPr><w:pStyle w:val="Footer"/><w:tabs><w:tab w:val="right" w:pos="${PAGEW}"/></w:tabs></w:pPr>${fr(citeText())}<w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:tab/></w:r>${fr(T('Page')+' ')}${fld('PAGE','1')}${fr(' '+T('of')+' ')}${fld('NUMPAGES','1')}</w:p></w:ftr>`;
+  const styles=`${X0}<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="${getLang()==='af'?'af-ZA':'en-ZA'}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="40"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="183D32"/><w:sz w:val="30"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="center" w:pos="4819"/><w:tab w:val="right" w:pos="9638"/></w:tabs><w:spacing w:after="0"/></w:pPr></w:style></w:styles>`;
   const ct=`${X0}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`;
   const rootRels=`${X0}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>`;
   const docRels=`${X0}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>${rels.join('')}</Relationships>`;
@@ -1075,7 +1100,6 @@ $('savePhoto').onclick=()=>{
 };
 
 /* ---------- donate, field guides, user manual ---------- */
-$('openDonate').onclick=()=>openModal($('donateDialog'));
 $('openGuides').onclick=()=>{renderGuides();openModal($('guidesDialog'));};
 $('openManual').onclick=()=>{renderManual();openModal($('manualDialog'));};
 $('openTerms').onclick=()=>openModal($('termsDialog'));
@@ -1099,11 +1123,13 @@ const GUIDES={
     ['Coastal Fishes of Southern Africa','Elaine Heemstra and Phillip C. Heemstra','Coastal fish']
   ]
 };
+const ONLINE_REFS=[['Frandsen: cactus and succulent bibliography','CactusPro online bibliography','https://www.cactuspro.com/biblio/en:frandsen']];
 function renderGuides(){
   const item=g=>`<li><div><strong>${escapeHTML(g[0])}</strong><span>${escapeHTML(g[1])} · ${escapeHTML(g[2])}</span></div><a class="smallbtn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(g[0]+' '+g[1]+' book')}">Find online</a></li>`;
   $('guidesBody').innerHTML=`<p class="muted">Handy books to take along. The links open your web browser and need an internet connection.</p>
   <h3>Western Cape</h3><ul class="guidelist">${GUIDES.wc.map(item).join('')}</ul>
   <h3>Other provinces and the rest of Southern Africa</h3><ul class="guidelist">${GUIDES.other.map(item).join('')}</ul>
+  <h3>Online references</h3><ul class="guidelist">${ONLINE_REFS.map(g=>`<li><div><strong>${escapeHTML(g[0])}</strong><span>${escapeHTML(g[1])}</span></div><a class="smallbtn" target="_blank" rel="noopener" href="${g[2]}">Open online</a></li>`).join('')}</ul>
   <p class="muted">The Western Cape guides above can also be useful in the Eastern Cape fynbos.</p>`;
 }
 function renderManual(){
@@ -1113,10 +1139,12 @@ function renderManual(){
   <details><summary>Recording observations</summary><p>Choose the Flora or Fauna tab and tap <strong>Add</strong>. Record the name, date, locality, habitat and research notes. Flora entries also include flowering season and plant height. Fauna entries include a tracks / spoor field. Use <strong>Add my GPS position</strong> when appropriate. Unidentified observations can still be saved with a common name or field description and updated later.</p></details>
   <details><summary>Cultural sites and heritage observations</summary><p>Choose <strong>Cultural sites</strong> and tap <strong>Add site visit</strong>. Photographs for this section are captured with the device camera; gallery uploads and internet-downloaded images are not offered. Record the site title, era, province or country, town, role players, visit date and field notes. Respect site rules, land access, community protocols and any restrictions on photography or recording.</p></details>
   <details><summary>Camera, macro photos and image stabilisation</summary><p>You can keep up to 12 photographs per observation. In Flora and Fauna tap <strong>Take photo</strong> for a normal photo or <strong>Macro photo</strong> for a close-up. On the camera screen the small <strong>Macro</strong> button switches close-up mode on or off, <strong>Save photo</strong> stores the picture in your entry (you can take several), and <strong>Done</strong> returns to the entry. Tick <em>Also save a copy to my device</em> to keep an extra copy in your Downloads folder, or in your chosen photo folder on a computer. More controls are under <strong>Camera options and tips</strong>.</p><p><strong>How macro works:</strong> if your browser exposes a macro lens, the app switches to it. If the camera allows manual focus, the app sets it to its closest distance and shows a <em>Close-focus distance</em> slider. Many phones do not let a web page use the macro lens at all; in that case the app shows a button to open your phone&rsquo;s own camera app, where you choose its Macro mode, take the picture and it is added to the entry. Tap the picture to focus on a point, use <strong>Zoom</strong> when it appears to stay further back, and watch the <strong>focus bar</strong>: take the photo when it is full.</p><p><strong>Steady shot</strong> (on by default) takes several frames in half a second and keeps the sharpest one, which helps with shaky hands, and especially with close-ups. Image stabilisation itself is controlled by the phone, so rest your elbows or the phone on something. Camera controls vary by device and browser.</p></details>
-  <details><summary>GPS, privacy and sensitive locations</summary><p>GPS is optional. If permission is denied or a signal is unavailable, you can still save an entry without coordinates. Be careful about recording or sharing precise locations for threatened species, private land, archaeological resources or culturally sensitive places. Ask permission before photographing people or restricted sites.</p></details>
+  <details><summary>GPS, privacy and sensitive locations</summary><p>GPS is optional. If permission is denied or a signal is unavailable, you can still save an entry without coordinates. Be careful about recording or sharing precise locations for threatened species, private land, archaeological resources or culturally sensitive places. Ask permission before photographing people or restricted sites.</p><p><strong>Sensitive places:</strong> tick <em>Sensitive place</em> on an entry to blur its GPS position to about 1, 10 or 50 km. The coordinates are rounded before the entry is saved, so the exact position is not kept; only the blurred position appears in the app, in PDF and Word reports, in CSV exports and in backups. Photographs taken in the app carry no location information.</p></details>
   <details><summary>Reports (PDF and Word), photos and backups</summary><p>Use <strong>Day or trip report &amp; photos</strong> to choose the dates and sections. <strong>Create PDF report</strong> makes a printable PDF, and <strong>Create Word document</strong> makes an editable .docx with your entries and photographs for a day or a whole trip. Each entry also has its own PDF button.</p><p><strong>Photo folder:</strong> a web app cannot create folders in your phone’s gallery by itself. On a phone, use <strong>Save photos as ZIP</strong> (it contains folders for Flora, Fauna and Cultural sites; unzip it in your Files app), <strong>Share photos</strong>, or the <strong>Save photo</strong> button when you open a photo. On a computer with Chrome or Edge, tap <strong>Choose photo folder</strong> once: the app then saves your photos into that folder, sorted into Flora, Fauna and Cultural sites, and can do it automatically each time you save an entry.</p><p>Your observations and photographs are stored in this browser on this device. Export a JSON backup regularly and store it somewhere safe. Import the backup on another device to restore your records. CSV exports contain text only, not photographs.</p></details>
+  <details><summary>Language (English and Afrikaans)</summary><p>Use the <strong>EN / AF</strong> buttons at the top of the page to switch the whole app, including reports, between English and Afrikaans. Your own entries are not translated.</p></details>
   <details><summary>Terms, copyright and third-party licences</summary><p>This app is for educational and research use. Do not copy, duplicate, repackage or redistribute the app’s protected original materials without written permission. Your own field records remain yours. Third-party software and assets remain governed by their own licence agreements; retain and respect all notices in <strong>THIRD-PARTY-LICENSES.txt</strong>. Read the full <button type="button" class="textlink" id="manualTermsLink">Terms &amp; conditions</button> before use.</p></details>
-  <details><summary>Field guides and support</summary><p>The Field guides button lists suggested books for further identification and research. These references are not bundled into the app. If the app is useful to you, the Donate button shows how to support its development.</p></details>`;
+  <details><summary>Field guides and support</summary><p>The Field guides button lists suggested books for further identification and research, plus an online reference. These references are not bundled into the app. If the app is useful to you, the Donate button opens a separate donation page showing how to support its development.</p></details>`;
+  if(getLang()==='af'&&window.I18N_AFH&&I18N_AFH.manual)$('manualBody').innerHTML=I18N_AFH.manual;
   $('manualTermsLink').onclick=()=>openModal($('termsDialog'));
 }
 
@@ -1139,3 +1167,5 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 }
 
 init().catch(err=>{console.error(err);$('notice').classList.remove('hidden');$('notice').textContent='This browser could not start local storage. Please use a current version of Chrome, Edge, Safari or Firefox (and avoid private browsing).';});
+/* language switch: redraw lists (dates, province names) and any open info dialogs */
+window.__onLang=()=>{try{render();updateReportCount();if($('guidesDialog').open)renderGuides();if($('manualDialog').open)renderManual();}catch(e){console.error(e);}};

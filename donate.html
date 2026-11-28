@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Support this app</title>
+<meta name="theme-color" content="#183d32">
+<meta name="author" content="Henry van der Schyff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<style>
+ .dpage{max-width:640px;margin:0 auto;padding:26px 18px 40px}
+ .dpage h1{font:500 32px "Playfair Display",Georgia,serif;color:var(--green);margin:6px 0 14px}
+ .dpage p{line-height:1.6;font-size:15px;margin:0 0 14px}
+ .dtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+ .dback{color:var(--green2);font-weight:600;text-decoration:none;font-size:14px}
+ .dlang{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+ .dlang button{border:0;background:#fff;padding:8px 12px;font:600 12px Inter,system-ui,sans-serif;color:var(--green);cursor:pointer}
+ .dlang button.active{background:var(--green);color:#fff}
+ .dhero{background:linear-gradient(115deg,#183d32,#2c624d);color:#fff;border-radius:18px;padding:22px 24px;margin-bottom:22px}
+ .dhero p{margin:0;color:#e6efe8}
+ .bankcard{border:1px solid var(--line);border-radius:12px;background:#fff;margin:14px 0 18px}
+ .bankrow{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);font-size:15px}
+ .bankrow:last-child{border-bottom:0}
+ .bankrow span{color:var(--muted);flex:0 0 130px;font-size:13px}
+ .bankrow strong{flex:1;word-break:break-all}
+ .dbtns{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 20px}
+ .dbtns a.btn{text-decoration:none}
+ .dnote{font-size:12px;color:var(--muted);line-height:1.5}
+ .dtoast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--green);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;display:none;z-index:50}
+</style>
+</head>
+<body>
+<div class="dpage">
+ <div class="dtop">
+  <a class="dback" href="index.html" id="back">&larr; Back to the app</a>
+  <div class="dlang" role="group" aria-label="Language"><button type="button" id="langEn" class="active">English</button><button type="button" id="langAf">Afrikaans</button></div>
+ </div>
+ <h1 id="title">Support this app</h1>
+ <div class="dhero"><p id="intro">If this app helps you capture your travels, you can support its development with a donation. <strong>Thank you for your support.</strong></p></div>
+ <h2 id="bankHead" style="font:500 22px 'Playfair Display',Georgia,serif;color:var(--green);margin:0 0 6px">Banking details</h2>
+ <div class="bankcard">
+  <div class="bankrow"><span id="l1">Account holder</span><strong>Henry van der Schyff</strong></div>
+  <div class="bankrow"><span id="l2">Bank</span><strong>ABSA</strong></div>
+  <div class="bankrow"><span id="l3">Account type</span><strong id="v3">Savings</strong></div>
+  <div class="bankrow"><span id="l4">Account number</span><strong>9127765180</strong><button type="button" class="smallbtn" data-copy="9127765180" id="c1">Copy</button></div>
+  <div class="bankrow"><span id="l5">Branch code</span><strong>632005</strong><button type="button" class="smallbtn" data-copy="632005" id="c2">Copy</button></div>
+ </div>
+ <p id="proof">Please email your proof of payment to <a id="mail1" href="mailto:henryvds166@gmail.com">henryvds166@gmail.com</a> so your donation can be acknowledged.</p>
+ <div class="dbtns"><a class="btn primary" id="mailBtn" href="mailto:henryvds166@gmail.com">&#9993; Send proof of payment</a><button type="button" class="btn secondary" data-copy="henryvds166@gmail.com" id="c3">Copy email</button></div>
+ <p class="dnote" id="note">Donations are voluntary and do not give any rights in the app. The app stays free to use for education and research.</p>
+</div>
+<div class="dtoast" id="toast"></div>
+<script>
+(function(){
+ var TXT={
+  en:{doc:'Support this app',back:'\u2190 Back to the app',title:'Support this app',intro:'If this app helps you capture your travels, you can support its development with a donation. <strong>Thank you for your support.</strong>',bankHead:'Banking details',l1:'Account holder',l2:'Bank',l3:'Account type',v3:'Savings',l4:'Account number',l5:'Branch code',c1:'Copy',c2:'Copy',c3:'Copy email',proof:'Please email your proof of payment to <a id="mail1" href="mailto:henryvds166@gmail.com?subject=Donation%20-%20Offline%20Field%20and%20Travel%20Guide%20of%20Southern%20Africa">henryvds166@gmail.com</a> so your donation can be acknowledged.',mailBtn:'\u2709 Send proof of payment',note:'Donations are voluntary and do not give any rights in the app. The app stays free to use for education and research.',copied:'Copied: '},
+  af:{doc:'Ondersteun hierdie toep',back:'\u2190 Terug na die toep',title:'Ondersteun hierdie toep',intro:'As hierdie toep jou help om jou reise vas te lê, kan jy die ontwikkeling daarvan met \'n skenking ondersteun. <strong>Baie dankie vir jou ondersteuning.</strong>',bankHead:'Bankbesonderhede',l1:'Rekeninghouer',l2:'Bank',l3:'Tipe rekening',v3:'Spaarrekening',l4:'Rekeningnommer',l5:'Takkode',c1:'Kopieer',c2:'Kopieer',c3:'Kopieer e-pos',proof:'Stuur asseblief jou bewys van betaling per e-pos na <a id="mail1" href="mailto:henryvds166@gmail.com?subject=Skenking%20-%20Offline%20Field%20and%20Travel%20Guide%20of%20Southern%20Africa">henryvds166@gmail.com</a> sodat jou skenking erken kan word.',mailBtn:'\u2709 Stuur bewys van betaling',note:'Skenkings is vrywillig en gee geen regte in die toep nie. Die toep bly gratis vir onderwys en navorsing.',copied:'Gekopieer: '}
+ };
+ var lang='en';try{lang=localStorage.getItem('ftgLang')||((navigator.language||'').toLowerCase().indexOf('af')===0?'af':'en');}catch(e){}
+ function $(id){return document.getElementById(id);}
+ function apply(){
+  var t=TXT[lang]||TXT.en;document.documentElement.lang=lang;document.title=t.doc;
+  ['back','title','bankHead','l1','l2','l3','l4','l5','c1','c2','c3','mailBtn','v3'].forEach(function(k){$(k).textContent=t[k];});
+  $('intro').innerHTML=t.intro;$('proof').innerHTML=t.proof;$('note').textContent=t.note;
+  var subj=lang==='af'?'Skenking%20-%20Offline%20Field%20and%20Travel%20Guide%20of%20Southern%20Africa':'Donation%20-%20Offline%20Field%20and%20Travel%20Guide%20of%20Southern%20Africa';
+  $('mailBtn').href='mailto:henryvds166@gmail.com?subject='+subj;
+  $('langEn').classList.toggle('active',lang==='en');$('langAf').classList.toggle('active',lang==='af');
+ }
+ function setLang(l){lang=l;try{localStorage.setItem('ftgLang',l);}catch(e){}apply();}
+ $('langEn').onclick=function(){setLang('en');};$('langAf').onclick=function(){setLang('af');};
+ document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-copy]');if(!b)return;var v=b.getAttribute('data-copy');
+  function done(){var t=$('toast');t.textContent=(TXT[lang]||TXT.en).copied+v;t.style.display='block';clearTimeout(done.t);done.t=setTimeout(function(){t.style.display='none';},2200);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(done,function(){fallback();});}else fallback();
+  function fallback(){var ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();done();}
+ });
+ apply();
+})();
+</script>
+</body>
+</html>

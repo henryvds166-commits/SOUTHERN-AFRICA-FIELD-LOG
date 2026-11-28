@@ -23,6 +23,7 @@
   <img class="ico brandmark" src="icon-192.png" alt="Protea, springbok and San rock-art emblem">
   <div><h1 id="brandName">Field &amp; Travel Guide</h1><p id="brandTag">SOUTHERN AFRICA · OFFLINE</p></div>
  </div>
+ <div class="langsw" role="group" aria-label="Language"><button type="button" id="langEn" class="active" aria-label="English">EN</button><button type="button" id="langAf" aria-label="Afrikaans">AF</button></div>
  <div class="status"><button class="btn installbtn hidden" id="installApp" type="button">&#11015; Install app</button><i class="dot" id="dot"></i><span id="connection">Local log ready</span></div>
 </header>
 
@@ -36,7 +37,7 @@
    <p class="eyebrow">SOUTHERN AFRICA · OFFLINE FIELD LOG</p>
    <h2 id="heroTitle">Capture the day’s memories,<br>wherever you travel.</h2>
    <p class="sub">Record the plants and animals and cultural sites you find in the field, with date, place, notes and photographs. Everything is stored on this device and works without internet.</p>
-   <div class="quicklinks"><button class="qlink" id="openManual" type="button">&#128216; User manual</button><button class="qlink" id="openGuides" type="button">&#128218; Field guides</button><button class="qlink" id="openTerms" type="button">&#9878; Terms &amp; conditions</button><button class="qlink donate" id="openDonate" type="button">&#10084; Donate</button></div>
+   <div class="quicklinks"><button class="qlink" id="openManual" type="button">&#128216; User manual</button><button class="qlink" id="openGuides" type="button">&#128218; Field guides</button><button class="qlink" id="openTerms" type="button">&#9878; Terms &amp; conditions</button><a class="qlink donate" id="openDonate" href="donate.html">&#10084; Donate</a></div>
   </div>
   <img class="hero-art" src="field-guide-hero.png" alt="An illustrative sunbird, King Protea and San rock-art motif, representing Southern African nature and cultural heritage">
  </section>
@@ -138,6 +139,10 @@
     <textarea id="locality" rows="3" placeholder=""></textarea>
     <span class="inline-actions"><button type="button" class="smallbtn" id="useGps">&#128205; Add my GPS position</button><small id="gpsMsg"></small></span>
    </label>
+   <div class="wide sensbox">
+    <label class="senschk"><input type="checkbox" id="sensitive"> <span>&#128274; Sensitive place (rare species, rock art or other fragile site): blur the GPS position</span></label>
+    <div class="senslevel hidden" id="sensLevelWrap"><label>Blur to about <select id="blurLevel"><option value="km1">1 km</option><option value="km10" selected>10 km (recommended)</option><option value="km50">50 km</option></select></label><small>Coordinates are rounded before they are saved, shown or put in reports, and the exact position is not kept.</small></div>
+   </div>
    <label class="wide" id="seasonField">Flowering season / month<input id="floweringSeason" list="seasonList" placeholder="e.g. August to October"></label>
    <label class="wide" id="heightField"><span>Height of plant / tree</span><input id="plantHeight" placeholder="e.g. 1.5 m (shrub) or about 8 m (tree)"></label>
    <label class="wide hidden" id="tracksField"><span>Tracks / spoor</span><textarea id="tracks" rows="3" placeholder="e.g. Spoor about 9 cm wide, four toes, no claw marks, following the dry riverbed"></textarea></label>
@@ -183,13 +188,17 @@
    </div>
    <label class="wide"><span>Title <small>(optional)</small></span><textarea id="siteTitle" rows="2" placeholder="e.g. Old Wagon House"></textarea></label>
    <label class="wide">Historical date / era<input id="siteEra" placeholder="e.g. 1854 or 19th century"></label>
-   <label>Province<select id="siteProvince"><option value="">Choose province&hellip;</option><option>Eastern Cape</option><option>Free State</option><option>Gauteng</option><option>KwaZulu-Natal</option><option>Limpopo</option><option>Mpumalanga</option><option>Northern Cape</option><option>North West</option><option>Western Cape</option><option value="__outside">Outside South Africa (city / country)</option></select></label>
+   <label>Province<select id="siteProvince"><option value="">Choose province&hellip;</option><option value="Eastern Cape">Eastern Cape</option><option value="Free State">Free State</option><option value="Gauteng">Gauteng</option><option value="KwaZulu-Natal">KwaZulu-Natal</option><option value="Limpopo">Limpopo</option><option value="Mpumalanga">Mpumalanga</option><option value="Northern Cape">Northern Cape</option><option value="North West">North West</option><option value="Western Cape">Western Cape</option><option value="__outside">Outside South Africa (city / country)</option></select></label>
    <label><span>Town / city <small>(required)</small></span><input id="siteTown" placeholder="e.g. Wellington"></label>
    <label class="wide hidden" id="siteCountryWrap"><span>Country <small>(required)</small></span><input id="siteCountry" placeholder="e.g. Namibia"></label>
    <label class="wide">Role players<textarea id="siteRoles" rows="3" placeholder="e.g. Andrew Bain&#10;Bushmen&#10;Local builders"></textarea></label>
    <label class="wide">Field notes / story<textarea id="siteNotes" rows="5" class="autogrow" placeholder="Jot down observations, plaque info, painting or story..."></textarea></label>
    <label>Visit date<input id="siteDate" type="date"></label>
    <div class="gpsbox"><span class="label">GPS position</span><span id="siteGps" class="gpsval">Not captured yet</span><button type="button" class="smallbtn" id="siteGpsRetry">&#128205; Update GPS</button></div>
+   <div class="wide sensbox">
+    <label class="senschk"><input type="checkbox" id="siteSensitive"> <span>&#128274; Sensitive place (rare species, rock art or other fragile site): blur the GPS position</span></label>
+    <div class="senslevel hidden" id="siteSensLevelWrap"><label>Blur to about <select id="siteBlurLevel"><option value="km1">1 km</option><option value="km10" selected>10 km (recommended)</option><option value="km50">50 km</option></select></label><small>The position is rounded before it is saved, shown or put in reports, and the exact position is not kept.</small></div>
+   </div>
    <div class="wide stamp" id="siteStamp"></div>
   </div>
   <div class="dialogactions">
@@ -200,22 +209,6 @@
    <button type="submit" class="btn primary" id="saveSite">Save to Diary</button>
   </div>
  </form>
-</dialog>
-
-<dialog id="donateDialog" class="infodlg">
- <div class="dialoghead"><h2>Support this app</h2><button type="button" class="close" data-close="donateDialog" aria-label="Close">&times;</button></div>
- <div class="infobody">
-  <p>If this app helps you capture your travels, you can support its development with a donation. <strong>Thank you for your support.</strong></p>
-  <div class="bankcard">
-   <div class="bankrow"><span>Account holder</span><strong>Henry van der Schyff</strong></div>
-   <div class="bankrow"><span>Bank</span><strong>ABSA</strong></div>
-   <div class="bankrow"><span>Account type</span><strong>Savings</strong></div>
-   <div class="bankrow"><span>Account number</span><strong>9127765180</strong><button type="button" class="smallbtn" data-copy="9127765180">Copy</button></div>
-   <div class="bankrow"><span>Branch code</span><strong>632005</strong><button type="button" class="smallbtn" data-copy="632005">Copy</button></div>
-  </div>
-  <p>Please email your proof of payment to <a href="mailto:henryvds166@gmail.com?subject=Donation%20-%20Offline%20Field%20and%20Travel%20Guide%20of%20Southern%20Africa">henryvds166@gmail.com</a> so your donation can be acknowledged.</p>
-  <div class="infobtns"><a class="btn primary" href="mailto:henryvds166@gmail.com?subject=Donation%20-%20Offline%20Field%20and%20Travel%20Guide%20of%20Southern%20Africa">&#9993; Send proof of payment</a><button type="button" class="btn secondary" data-copy="henryvds166@gmail.com">Copy email</button></div>
- </div>
 </dialog>
 
 <dialog id="guidesDialog" class="infodlg">
@@ -231,7 +224,7 @@
 
 <dialog id="termsDialog" class="infodlg">
  <div class="dialoghead"><h2>Terms &amp; conditions</h2><button type="button" class="close" data-close="termsDialog" aria-label="Close">&times;</button></div>
- <div class="infobody terms-body">
+ <div class="infobody terms-body" data-i18n="terms">
   <p><strong>Southern Africa Offline Field Log</strong> is provided as an educational and research field-recording tool. By using the app, you agree to the following conditions.</p>
   <h3>1. Independent project</h3><p>Southern Africa Offline Field Log is an independent project authored and developed by Henry van der Schyff. It is not an official government, university, conservation-agency or institutional product. No affiliation, sponsorship or endorsement by such organisations is implied.</p>
   <h3>2. Intended users and purpose</h3><p>The app is intended for learners, educators, students, naturalists, citizen-science contributors, field researchers, guides and people documenting Southern African biodiversity and cultural heritage. It supports observation, learning and research; it is not a substitute for expert identification, formal scientific review, permits or professional advice.</p>
@@ -274,6 +267,8 @@
 <div class="toast hidden" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" class="hidden" type="button">Undo</button></div>
 
 <script src="config.js"></script>
+<script src="i18n-af.js"></script>
+<script src="i18n.js"></script>
 <script src="species-data.js"></script>
 <script src="app.js"></script>
 </body>

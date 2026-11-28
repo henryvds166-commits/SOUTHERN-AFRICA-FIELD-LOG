@@ -1,4 +1,17 @@
+## Version 18
+- Afrikaans wording updates: "Suider-Afrikaanse Veldjoernaal", new hero intro, new form placeholders, "Data-rugsteun en -invoer", reworded Export/Import/Storage text, culture heading "Kultuurerfenis- of historiese terrein".
+- Afrikaans index page shows the large heading "Vang die dag se herinneringe vas, waar u ook al reis."
+- CSV import accepts Afrikaans column names.
+
 # Changelog
+
+## Version 17
+
+- Added an **English / Afrikaans language switch** (EN | AF buttons at the top). The whole app, the user manual, the terms and the PDF and Word reports follow the chosen language. Your own entries are never translated. The choice is remembered.
+- Added **sensitive place** protection: tick it on a flora, fauna or culture entry to blur the GPS position to about 1, 10 or 50 km. Coordinates are rounded before saving, so the exact position is not kept; the blurred position is what appears in the app, in PDF and Word reports, in CSV exports and in backups.
+- The donation details moved to a **separate donation page** (`donate.html`, English and Afrikaans) opened by the Donate button.
+- Added the CactusPro Frandsen bibliography as an **online reference** under Field guides.
+- Province drop-down values are now fixed in English so records stay consistent in both languages.
 
 ## Version 16
 
