@@ -1,12 +1,11 @@
 {
-  "name": "Southern Africa Offline Field Log",
-  "short_name": "Southern Africa Field Log",
-  "description": "Educational and research field log for Southern African flora, fauna and cultural heritage.",
+  "name": "Stapeliad Collector",
+  "short_name": "Stapeliad Collector",
+  "description": "Offline botanical research and collection management for Stapeliads and related succulents.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#f7f9f6",
+  "background_color": "#fbfaf5",
   "theme_color": "#183d32",
   "icons": [
     {
@@ -26,22 +25,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
-  ],
-  "id": "./",
-  "lang": "en",
-  "categories": [
-    "education",
-    "productivity"
-  ],
-  "display_override": [
-    "standalone",
-    "minimal-ui"
   ]
 }

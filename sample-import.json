@@ -1,0 +1,47 @@
+{
+  "format": "stapeliads-offline-explorer",
+  "version": 3,
+  "plants": [
+    {
+      "id": "sample-record-001",
+      "status": "collection",
+      "family": "Apocynaceae",
+      "genus": "Stapelia",
+      "scientificName": "Stapelia exampleii",
+      "author": "",
+      "acceptedName": "",
+      "siNumber": "SI-000",
+      "fieldNumber": "DEMO-01",
+      "tagNumber": "S-000",
+      "propagationType": "cutting",
+      "rootstock": "",
+      "dormancy": "summer",
+      "floweringSeason": "Late summer to autumn",
+      "acquiredDate": "2026-01-01",
+      "acquiredFrom": "Example nursery",
+      "locality": "Template record only. Replace with a verified source record.",
+      "notes": "Template record only. This is not a real taxon and must not be used as botanical information.",
+      "lastFlowered": "",
+      "pollinatedWith": "",
+      "podSetDate": "",
+      "seedHarvestDate": "",
+      "favourite": false,
+      "photos": []
+    }
+  ],
+  "treatments": [
+    {
+      "id": "sample-treatment-001",
+      "scope": "specimen",
+      "plantId": "sample-record-001",
+      "genus": "Stapelia",
+      "type": "Pest",
+      "issue": "Example: root mealybug",
+      "product": "Example systemic drench",
+      "dateTreated": "2026-01-15",
+      "nextDue": "",
+      "notes": "Template entry only; replace with your own record.",
+      "done": false
+    }
+  ]
+}
