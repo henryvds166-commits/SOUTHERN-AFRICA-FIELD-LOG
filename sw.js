@@ -1,6 +1,6 @@
 /* Offline support: caches the app files so it opens without internet. Bump VERSION when you change any file. */
-const VERSION='southern-africa-field-log-v19';
-const SHELL=['./','index.html','styles.css','app.js','config.js','species-data.js','field-guide-hero.png','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','pdf-lib.min.js','donate.html','i18n.js','i18n-af.js'];
+const VERSION='southern-africa-field-log-v21';
+const SHELL=['./','index.html','styles.css','app.js','config.js','species-data.js','field-guide-hero.png','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','pdf-lib.min.js','donate.html','i18n.js','i18n-af.js','i18n-xh.js','i18n-nso.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('message',e=>{if(e.data==='SKIP_WAITING')self.skipWaiting();});
