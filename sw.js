@@ -1,58 +1,11 @@
-const CACHE_NAME = 'stapeliad-collector-v1.6.2-r1';
-const APP_SHELL = [
-  './',
-  './index.html',
-  './styles.css',
-  './config.js',
-  './i18n.js',
-  './licence.js',
-  './app.js',
-  './qr.js',
-  './checklist.js',
-  './manifest.webmanifest',
-  './research-cover.jpg',
-  './cover-af.jpg',
-  './favicon-64.png',
-  './brand-icon.jpg',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png',
-  './apple-touch-icon.png',
-  './sample-import.json',
-  './example-plant.js'
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((resp) => {
-        if (!resp || resp.status !== 200 || resp.type !== 'basic') return resp;
-        const copy = resp.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        return resp;
-      }).catch(() => caches.match('./index.html'));
-    })
-  );
+/* Offline support: caches the app files so it opens without internet. Bump VERSION when you change any file. */
+const VERSION='southern-africa-field-log-v19';
+const SHELL=['./','index.html','styles.css','app.js','config.js','species-data.js','field-guide-hero.png','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','pdf-lib.min.js','donate.html','i18n.js','i18n-af.js'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener('message',e=>{if(e.data==='SKIP_WAITING')self.skipWaiting();});
+self.addEventListener('fetch',e=>{
+ const req=e.request;if(req.method!=='GET')return;const url=new URL(req.url);
+ if(url.origin===location.origin){e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>hit||fetch(req).then(res=>{const copy=res.clone();caches.open(VERSION).then(c=>c.put(req,copy));return res;}).catch(()=>req.mode==='navigate'?caches.match('index.html'):Response.error())));}
+ else if(/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)){e.respondWith(caches.open(VERSION).then(c=>c.match(req).then(hit=>hit||fetch(req).then(res=>{c.put(req,res.clone());return res;}).catch(()=>Response.error()))));}
 });

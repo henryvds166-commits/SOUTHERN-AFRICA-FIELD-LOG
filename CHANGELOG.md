@@ -1,9 +1,3 @@
-## Version 21
-- Fourth language: Sepedi (NSO button). Interface, reports and donation page are translated; manual and terms stay in English/Afrikaans. Draft translation: please have a first-language speaker review.
-
-## Version 20
-- Third language: isiXhosa (XH button). Interface, reports and donation page are translated; user manual and terms stay in English/Afrikaans. Draft translation: please have a first-language speaker review.
-
 ## Version 19
 - Afrikaans status text: "Aanlyn · plaaslike joernaalboek gereed".
 - Add form: Quick / Detailed switch (Quick is the default and remembers your choice); photos now come first.
