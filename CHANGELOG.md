@@ -1,3 +1,11 @@
+## Version 22
+- Header fixed on phones; compact home with "More" menu; always-visible Add button.
+- Backup reminder only after 5 finds or 14 days; installation tip.
+- "Cultural sites" renamed "Heritage places".
+- Celebration + finds-today counter; Share postcard image per find.
+- Kids mode (simple form, GPS blur on by default).
+- Donate button and donation page removed.
+
 ## Version 21
 - Fourth language: Sepedi (NSO button). Interface, reports and donation page are translated; manual and terms stay in English/Afrikaans. Draft translation: please have a first-language speaker review.
 

@@ -298,3 +298,26 @@ a.qlink{text-decoration:none;display:inline-block}
 .searchbox{min-height:44px}.qlink{padding:10px 16px}
 }
 @media(max-width:760px){#reportFrom,#reportTo{min-height:44px}}
+
+/* v22: header fix, compact hero, floating Add, kids mode, share */
+.brand{min-width:0}
+.morebtn{display:none}
+.kidsopt{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.kidsopt input{width:20px;height:20px}
+.kidstip,.installtip{font-size:14px;color:#cfe3d8;margin:10px 0 0;max-width:560px}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:8px;min-height:56px;padding:0 22px;border:0;border-radius:999px;background:#183d32;color:#fff;font:700 18px Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35),0 0 0 3px #f2c879;cursor:pointer}
+.fab span:first-child{font-size:26px;line-height:1}
+.modeswitch,.modehint{margin-left:22px;margin-right:22px}.modehint{margin-top:2px}
+.kids #modeDetailed,.kids #modeHint{display:none}
+.searchbox input{text-overflow:ellipsis}
+@media(max-width:760px){
+ .topbar{height:auto;min-height:64px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));gap:8px}
+ .brand{gap:8px;flex:1 1 auto}.brand h1{font-size:13px;letter-spacing:.02em;line-height:1.15}.brand p{display:none}
+ .brandmark{width:38px;height:38px}
+ .langsw button{padding:0 9px}
+ .hero{min-height:0;padding:20px 20px}.hero-art{width:30%;height:110px}
+ .hero:not(.open) .morepart,.hero:not(.open) .quicklinks{display:none}
+ .hero .eyebrow{margin-bottom:6px}
+ .morebtn{display:inline-flex;margin-top:10px}
+ main{padding-bottom:96px}
+}
+.fab.hidden{display:none}

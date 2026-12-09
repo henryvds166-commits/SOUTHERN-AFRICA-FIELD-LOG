@@ -22,9 +22,9 @@ Learners, teachers, students, naturalists, citizen-science contributors, field r
 
 The camera panel offers lens/device selection when the browser exposes multiple cameras, and macro focus only when the camera reports support. Image stabilisation is enabled only where the device/browser exposes a compatible capability; otherwise it remains device-managed. Camera support varies by browser, hardware and secure-context permissions.
 
-## Language, sensitive places and donations
+## Language and sensitive places
 
-Use the **EN / AF** buttons to switch the whole app (and reports) between English and Afrikaans. Tick **Sensitive place** on an entry to blur its GPS position (about 1, 10 or 50 km); the exact position is not kept. The **Donate** button opens a separate donation page (`donate.html`).
+Use the **EN / AF** buttons to switch the whole app (and reports) between English and Afrikaans. Tick **Sensitive place** on an entry to blur its GPS position (about 1, 10 or 50 km); the exact position is not kept.
 
 ## Reports (PDF and Word), photos and backups
 

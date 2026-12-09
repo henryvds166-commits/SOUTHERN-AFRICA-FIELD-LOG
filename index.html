@@ -36,13 +36,16 @@
   <div>
    <p class="eyebrow">SOUTHERN AFRICA · OFFLINE FIELD LOG</p>
    <h2 id="heroTitle">Capture the day’s memories,<br>wherever you travel.</h2>
-   <p class="sub">Record the plants and animals and cultural sites you find in the field, with date, place, notes and photographs. Everything is stored on this device and works without internet.</p>
-   <div class="quicklinks"><button class="qlink" id="openManual" type="button">&#128216; User manual</button><button class="qlink" id="openGuides" type="button">&#128218; Field guides</button><button class="qlink" id="openTerms" type="button">&#9878; Terms &amp; conditions</button><a class="qlink donate" id="openDonate" href="donate.html">&#10084; Donate</a></div>
+   <p class="sub morepart">Record the plants and animals and cultural sites you find in the field, with date, place, notes and photographs. Everything is stored on this device and works without internet.</p>
+   <button class="qlink morebtn" id="moreBtn" type="button" aria-expanded="false"><span>More</span> ▾</button>
+   <div class="quicklinks"><button class="qlink" id="openManual" type="button">&#128216; User manual</button><button class="qlink" id="openGuides" type="button">&#128218; Field guides</button><button class="qlink" id="openTerms" type="button">&#9878; Terms &amp; conditions</button><label class="qlink kidsopt"><input type="checkbox" id="kidsMode"> <span>🧒 Kids mode</span></label></div>
+   <p class="kidstip morepart">Kids mode keeps things simple and blurs GPS locations by default.</p>
+   <p class="installtip morepart">To install: on iPhone tap Share, then Add to Home Screen. On Android tap the menu, then Install app.</p>
   </div>
   <img class="hero-art" src="field-guide-hero.png" alt="An illustrative sunbird, King Protea and San rock-art motif, representing Southern African nature and cultural heritage">
  </section>
 
- <div class="tabs" role="tablist" aria-label="Section"><button class="tab active" id="tabFlora" type="button" role="tab" aria-selected="true"><svg class="tab-icon" viewBox="0 0 512 512" aria-hidden="true"><use href="#i-flora"/></svg><span class="tab-word">Flora</span><span class="tab-count" id="floraTabCount">0</span></button><button class="tab" id="tabFauna" type="button" role="tab" aria-selected="false"><svg class="tab-icon" viewBox="0 0 512 512" aria-hidden="true"><use href="#i-fauna"/></svg><span class="tab-word">Fauna</span><span class="tab-count" id="faunaTabCount">0</span></button><button class="tab" id="tabCulture" type="button" role="tab" aria-selected="false"><svg class="tab-icon" viewBox="0 0 512 512" aria-hidden="true"><use href="#i-culture"/></svg><span class="tab-word">Cultural sites</span><span class="tab-count" id="cultureTabCount">0</span></button></div>
+ <div class="tabs" role="tablist" aria-label="Section"><button class="tab active" id="tabFlora" type="button" role="tab" aria-selected="true"><svg class="tab-icon" viewBox="0 0 512 512" aria-hidden="true"><use href="#i-flora"/></svg><span class="tab-word">Flora</span><span class="tab-count" id="floraTabCount">0</span></button><button class="tab" id="tabFauna" type="button" role="tab" aria-selected="false"><svg class="tab-icon" viewBox="0 0 512 512" aria-hidden="true"><use href="#i-fauna"/></svg><span class="tab-word">Fauna</span><span class="tab-count" id="faunaTabCount">0</span></button><button class="tab" id="tabCulture" type="button" role="tab" aria-selected="false"><svg class="tab-icon" viewBox="0 0 512 512" aria-hidden="true"><use href="#i-culture"/></svg><span class="tab-word">Heritage places</span><span class="tab-count" id="cultureTabCount">0</span></button></div>
 
  <div class="toolbar">
   <label class="searchbox"><span aria-hidden="true">&#8981;</span><input id="search" type="search" placeholder="Search family, genus, species, place or notes" aria-label="Search observations"></label>
@@ -268,6 +271,7 @@
 
 <div class="toast hidden" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" class="hidden" type="button">Undo</button></div>
 
+<button class="fab" id="fabAdd" type="button" aria-label="Add"><span aria-hidden="true">＋</span><span>Add</span></button>
 <script src="config.js"></script>
 <script src="i18n-af.js"></script>
 <script src="i18n-xh.js"></script>

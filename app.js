@@ -98,7 +98,7 @@ function cardHTML(r){
   ${r.sensitive?'<span class="tag sens">&#128274; Location blurred</span>':''}${pendingTag(r)}${r.floweringSeason?`<span class="tag">✿ ${escapeHTML(r.floweringSeason)}</span>`:''}${r.height?`<span class="tag">&#8597; ${escapeHTML(r.height)}</span>`:''}${r.tracks?'<span class="tag">&#128062; Tracks / spoor</span>':''}
   ${r.locality?`<div class="obs-note">${escapeHTML(r.locality)}</div>`:''}
   ${r.notes?`<div class="obs-note"><em>${escapeHTML(r.notes)}</em></div>`:''}
-  <div class="card-actions"><button class="smallbtn" type="button" data-edit="${r.id}">Edit</button></div></div></article>`;
+  <div class="card-actions"><button class="smallbtn" type="button" data-edit="${r.id}">Edit</button><button class="smallbtn" type="button" data-share="${r.id}">Share</button></div></div></article>`;
 }
 function rowHTML(r){
   return `<div class="obs-row" data-id="${r.id}" tabindex="0" role="button" aria-label="Edit ${escapeHTML(sciName(r))}">
@@ -168,7 +168,7 @@ $('obsGrid').addEventListener('toggle',e=>{
   else if(d.matches('details.genus-group'))flip(closedGenera,d.dataset.gkey);
   else if(d.matches('details.date-group'))flip(closedDates,d.dataset.dkey);
 },true);
-$('obsGrid').addEventListener('click',e=>{if(e.target.closest('summary'))return;const el=e.target.closest('[data-id]');if(el)openEntry(el.dataset.id);});
+$('obsGrid').addEventListener('click',e=>{if(e.target.closest('summary'))return;const sh=e.target.closest('[data-share]');if(sh){e.stopPropagation();sharePostcard(sh.dataset.share);return;}const el=e.target.closest('[data-id]');if(el)openEntry(el.dataset.id);});
 $('obsGrid').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='BUTTON')return;const el=e.target.closest('[data-id]');if(el)openEntry(el.dataset.id);});
 $('expandAll').onclick=()=>{closedFamilies.clear();closedGenera.clear();closedDates.clear();render();};
 function openEntry(id){const r=recs().find(x=>x.id===id);if(!r)return;if(cur==='culture')openSite(r);else openForm(r);}
@@ -463,7 +463,7 @@ function openForm(r){
   $('family').value=r?.family||'';$('genus').value=r?.genus||'';$('species').value=r?.species||'';
   $('dateObserved').value=r?r.dateObserved||'':todayISO();
   $('commonNameEn').value=r?.commonNameEn||'';$('commonNameAf').value=r?.commonNameAf||'';
-  $('sensitive').checked=!!r?.sensitive;$('blurLevel').value=r?.blurLevel||'km10';$('sensLevelWrap').classList.toggle('hidden',!r?.sensitive);
+  const kidsNew=!r&&document.documentElement.classList.contains('kids');$('sensitive').checked=r?!!r.sensitive:kidsNew;$('blurLevel').value=r?.blurLevel||'km10';$('sensLevelWrap').classList.toggle('hidden',!(r?r.sensitive:kidsNew));
   $('locality').value=r?.locality||'';$('floweringSeason').value=r?.floweringSeason||'';$('plantHeight').value=r?.height||'';$('tracks').value=r?.tracks||'';$('notes').value=r?.notes||'';
   $('photo').value='';currentPhotos=[...photosOf(r||{})];renderPhotos();
   $('speciesLookup').value='';$('speciesSuggestions').innerHTML='';$('speciesSuggestions').classList.add('hidden');$('speciesLookup').setAttribute('aria-expanded','false');$('speciesLookupHint').textContent='Search the built-in Southern African reference list, then select a result to fill in its names.';
@@ -496,7 +496,7 @@ $('recordForm').onsubmit=async e=>{
   if(cur==='fauna')rec.tracks=tr;
   if($('sensitive').checked){const lv=$('blurLevel').value;rec.sensitive=true;rec.blurLevel=lv;rec.locality=blurText(rec.locality,lv);rec.notes=blurText(rec.notes,lv);if(rec.tracks)rec.tracks=blurText(rec.tracks,lv);}
   try{await saveRecord(rec);}catch(err){alert('Could not save. The device storage may be full.');return;}
-  data[cur]=await allRecords();$('recordDialog').close();render();toast('Observation saved');autoSavePhotos(cur,rec);
+  data[cur]=await allRecords();$('recordDialog').close();render();celebrate();autoSavePhotos(cur,rec);
 };
 $('deleteRecord').onclick=async()=>{
   const id=$('recordId').value;if(!id||!confirm('Delete this observation from this device?'))return;
@@ -520,7 +520,7 @@ const CSV_ALIAS={familie:'family',spesie:'species','engelse algemene naam':'comm
 function aliasCsvRow(r){const o={...r};for(const k of Object.keys(r)){const t=CSV_ALIAS[k.trim().toLowerCase()];if(t&&(o[t]===undefined||o[t]===''))o[t]=r[k];}return o;}
 function welcomeGuide(site){return '<div class="empty guide"><strong>Welcome! Three easy steps</strong><ol><li>Tap the green Add button above.</li><li>'+(site?'Take a photo and type the name of the place.':'Take a photo and type any name you know, even just “red flower”.')+'</li><li>Tap Save. You can add more details later.</li></ol><small>Everything works without internet.</small></div>';}
 (function(){const f=()=>document.getElementById('recordForm');let m='quick';try{m=localStorage.getItem('ftgFormMode')||'quick';}catch(e){}
-function setMode(v){m=v;try{localStorage.setItem('ftgFormMode',v);}catch(e){}const fm=f();if(!fm)return;fm.classList.toggle('quick',v==='quick');document.getElementById('modeQuick').classList.toggle('active',v==='quick');document.getElementById('modeDetailed').classList.toggle('active',v!=='quick');}
+window.__setFormMode=null;function setMode(v){m=v;window.__setFormMode=setMode;try{localStorage.setItem('ftgFormMode',v);}catch(e){}const fm=f();if(!fm)return;fm.classList.toggle('quick',v==='quick');document.getElementById('modeQuick').classList.toggle('active',v==='quick');document.getElementById('modeDetailed').classList.toggle('active',v!=='quick');}
 document.addEventListener('DOMContentLoaded',()=>{document.getElementById('modeQuick').onclick=()=>setMode('quick');document.getElementById('modeDetailed').onclick=()=>setMode('detailed');setMode(m);});
 if(document.readyState!=='loading'){document.getElementById('modeQuick').onclick=()=>setMode('quick');document.getElementById('modeDetailed').onclick=()=>setMode('detailed');setMode(m);}})();
 function parseCSV(s){s=s.replace(/^\uFEFF/,'');const rows=[];let row=[],v='',q=false;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='"'&&s[i+1]==='"'){v+='"';i++;}else if(c==='"')q=false;else v+=c;}else if(c==='"')q=true;else if(c===','){row.push(v);v='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);rows.push(row);row=[];v='';}else v+=c;}if(v!==''||row.length){row.push(v);rows.push(row);}const head=(rows.shift()||[]).map(h=>h.trim());return rows.filter(r=>r.some(x=>x.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,(r[i]||'').trim()])));}
@@ -580,7 +580,7 @@ function renderBackupBanner(){
   let last=0,snooze=0;try{last=+localStorage.getItem('floraLastBackup')||0;snooze=+localStorage.getItem('floraSnooze')||0;}catch{}
   const total=data.flora.length+data.fauna.length+data.culture.length;
   const days=last?Math.floor((Date.now()-last)/864e5):null;
-  const due=total>0&&(days===null||days>=14)&&Date.now()>snooze;
+  const due=(days===null?total>=5:days>=14)&&Date.now()>snooze;
   $('backupBanner').classList.toggle('hidden',!due);
   if(due)$('backupText').textContent=days===null?`You have ${plural(total,'observation','observations')} stored only on this device. Export a backup so you never lose them.`:`Your last backup was ${days} days ago. Export a fresh backup to keep your observations safe.`;
 }
@@ -632,7 +632,7 @@ function siteCard(r){
   ${r.era?`<span class="tag">&#128368; ${escapeHTML(r.era)}</span>`:''}${r.sensitive?'<span class="tag sens">&#128274; Location blurred</span>':(r.gps?'<span class="tag">&#128205; GPS saved</span>':'')}
   ${r.roles?`<div class="obs-note">&#128101; ${escapeHTML(r.roles.replace(/\s*\n+\s*/g,', '))}</div>`:''}
   ${r.notes?`<div class="obs-note"><em>${escapeHTML(r.notes)}</em></div>`:''}
-  <div class="card-actions"><button class="smallbtn" type="button" data-edit="${r.id}">Edit</button></div></div></article>`;
+  <div class="card-actions"><button class="smallbtn" type="button" data-edit="${r.id}">Edit</button><button class="smallbtn" type="button" data-share="${r.id}">Share</button></div></div></article>`;
 }
 function siteRow(r){
   const ph=photosOf(r);
@@ -743,7 +743,7 @@ $('siteForm').onsubmit=async e=>{
   const prev=data.culture.find(r=>r.id===id)||{};
   const rec={id,...v,capturedAt:prev.capturedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
   try{await saveRecord(rec,'culture');}catch{alert('Could not save. The device storage may be full.');return;}
-  data.culture=await allRecords('culture');$('siteDialog').close();render();toast('Saved to diary');autoSavePhotos('culture',rec);
+  data.culture=await allRecords('culture');$('siteDialog').close();render();celebrate();autoSavePhotos('culture',rec);
 };
 $('deleteSite').onclick=async()=>{
   const id=$('siteId').value;if(!id||!confirm('Delete this site visit from this device?'))return;
@@ -1142,13 +1142,13 @@ function renderManual(){
   <details><summary>Getting started and offline use</summary><p>Open the app link in Chrome or Edge while online once, allow it to finish loading, then choose <strong>Install app</strong> or the browser menu’s <strong>Install / Add to Home screen</strong>. After the first successful load, the app and its built-in reference catalogue work offline. Camera and GPS permissions are controlled by your device and browser.</p></details>
   <details><summary>Flora and fauna species catalogue</summary><p>When adding a flora or fauna observation, use <strong>Find a species in the offline catalogue</strong>. Type a genus, scientific name or common name — for example <strong>Protea</strong> — and select a suggestion. The app fills in the scientific name, family and available English and Afrikaans common names. You can edit these fields. The catalogue is a starter reference list, not a complete checklist; verify uncertain identifications with current field guides or a qualified specialist.</p></details>
   <details><summary>Recording observations</summary><p>Choose the Flora or Fauna tab and tap <strong>Add</strong>. Record the name, date, locality, habitat and research notes. Flora entries also include flowering season and plant height. Fauna entries include a tracks / spoor field. Use <strong>Add my GPS position</strong> when appropriate. Unidentified observations can still be saved with a common name or field description and updated later.</p></details>
-  <details><summary>Cultural sites and heritage observations</summary><p>Choose <strong>Cultural sites</strong> and tap <strong>Add site visit</strong>. Photographs for this section are captured with the device camera; gallery uploads and internet-downloaded images are not offered. Record the site title, era, province or country, town, role players, visit date and field notes. Respect site rules, land access, community protocols and any restrictions on photography or recording.</p></details>
+  <details><summary>Cultural sites and heritage observations</summary><p>Choose <strong>Heritage places</strong> and tap <strong>Add site visit</strong>. Photographs for this section are captured with the device camera; gallery uploads and internet-downloaded images are not offered. Record the site title, era, province or country, town, role players, visit date and field notes. Respect site rules, land access, community protocols and any restrictions on photography or recording.</p></details>
   <details><summary>Camera, macro photos and image stabilisation</summary><p>You can keep up to 12 photographs per observation. In Flora and Fauna tap <strong>Take photo</strong> for a normal photo or <strong>Macro photo</strong> for a close-up. On the camera screen the small <strong>Macro</strong> button switches close-up mode on or off, <strong>Save photo</strong> stores the picture in your entry (you can take several), and <strong>Done</strong> returns to the entry. Tick <em>Also save a copy to my device</em> to keep an extra copy in your Downloads folder, or in your chosen photo folder on a computer. More controls are under <strong>Camera options and tips</strong>.</p><p><strong>How macro works:</strong> if your browser exposes a macro lens, the app switches to it. If the camera allows manual focus, the app sets it to its closest distance and shows a <em>Close-focus distance</em> slider. Many phones do not let a web page use the macro lens at all; in that case the app shows a button to open your phone&rsquo;s own camera app, where you choose its Macro mode, take the picture and it is added to the entry. Tap the picture to focus on a point, use <strong>Zoom</strong> when it appears to stay further back, and watch the <strong>focus bar</strong>: take the photo when it is full.</p><p><strong>Steady shot</strong> (on by default) takes several frames in half a second and keeps the sharpest one, which helps with shaky hands, and especially with close-ups. Image stabilisation itself is controlled by the phone, so rest your elbows or the phone on something. Camera controls vary by device and browser.</p></details>
   <details><summary>GPS, privacy and sensitive locations</summary><p>GPS is optional. If permission is denied or a signal is unavailable, you can still save an entry without coordinates. Be careful about recording or sharing precise locations for threatened species, private land, archaeological resources or culturally sensitive places. Ask permission before photographing people or restricted sites.</p><p><strong>Sensitive places:</strong> tick <em>Sensitive place</em> on an entry to blur its GPS position to about 1, 10 or 50 km. The coordinates are rounded before the entry is saved, so the exact position is not kept; only the blurred position appears in the app, in PDF and Word reports, in CSV exports and in backups. Photographs taken in the app carry no location information.</p></details>
   <details><summary>Reports (PDF and Word), photos and backups</summary><p>Use <strong>Day or trip report &amp; photos</strong> to choose the dates and sections. <strong>Create PDF report</strong> makes a printable PDF, and <strong>Create Word document</strong> makes an editable .docx with your entries and photographs for a day or a whole trip. Each entry also has its own PDF button.</p><p><strong>Photo folder:</strong> a web app cannot create folders in your phone’s gallery by itself. On a phone, use <strong>Save photos as ZIP</strong> (it contains folders for Flora, Fauna and Cultural sites; unzip it in your Files app), <strong>Share photos</strong>, or the <strong>Save photo</strong> button when you open a photo. On a computer with Chrome or Edge, tap <strong>Choose photo folder</strong> once: the app then saves your photos into that folder, sorted into Flora, Fauna and Cultural sites, and can do it automatically each time you save an entry.</p><p>Your observations and photographs are stored in this browser on this device. Export a JSON backup regularly and store it somewhere safe. Import the backup on another device to restore your records. CSV exports contain text only, not photographs.</p></details>
   <details><summary>Language (English, Afrikaans, isiXhosa and Sepedi)</summary><p>Use the <strong>EN / AF / XH / NSO</strong> buttons at the top of the page to switch the whole app, including reports, between English, Afrikaans, isiXhosa and Sepedi. The user manual and the terms and conditions are available in English and Afrikaans only. Your own entries are not translated.</p></details>
   <details><summary>Terms, copyright and third-party licences</summary><p>This app is for educational and research use. Do not copy, duplicate, repackage or redistribute the app’s protected original materials without written permission. Your own field records remain yours. Third-party software and assets remain governed by their own licence agreements; retain and respect all notices in <strong>THIRD-PARTY-LICENSES.txt</strong>. Read the full <button type="button" class="textlink" id="manualTermsLink">Terms &amp; conditions</button> before use.</p></details>
-  <details><summary>Field guides and support</summary><p>The Field guides button lists suggested books for further identification and research, plus an online reference. These references are not bundled into the app. If the app is useful to you, the Donate button opens a separate donation page showing how to support its development.</p></details>`;
+  <details><summary>Field guides</summary><p>The Field guides button lists suggested books for further identification and research, plus an online reference. These references are not bundled into the app.</p></details>`;
   if(getLang()==='af'&&window.I18N_AFH&&I18N_AFH.manual)$('manualBody').innerHTML=I18N_AFH.manual;
   $('manualTermsLink').onclick=()=>openModal($('termsDialog'));
 }
@@ -1174,3 +1174,40 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 init().catch(err=>{console.error(err);$('notice').classList.remove('hidden');$('notice').textContent='This browser could not start local storage. Please use a current version of Chrome, Edge, Safari or Firefox (and avoid private browsing).';});
 /* language switch: redraw lists (dates, province names) and any open info dialogs */
 window.__onLang=()=>{try{render();updateReportCount();if($('guidesDialog').open)renderGuides();if($('manualDialog').open)renderManual();}catch(e){console.error(e);}};
+
+/* ---------- v22: celebration, share postcard, compact home, kids mode ---------- */
+function todayCount(){const t=todayISO();let n=0;for(const s of Object.keys(data))for(const r of data[s]){const d=s==='culture'?(r.visitDate||(r.capturedAt||'').slice(0,10)):r.dateObserved;if(d===t)n++;}return n;}
+function celebrate(){toast(T('🎉 Saved!')+' '+T('Finds today:')+' '+todayCount());}
+function wrapLines(ctx,text,maxW,maxLines){const words=String(text).split(/\s+/);const lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);if(lines.length>maxLines){lines.length=maxLines;lines[maxLines-1]=lines[maxLines-1].replace(/.{0,2}$/,'…');}return lines;}
+async function sharePostcard(id){
+  const sec=cur,r=data[sec].find(x=>String(x.id)===String(id));if(!r)return;
+  const isSite=sec==='culture';
+  const title=isSite?String(siteName(r)).replace(/<[^>]+>/g,''):sciName(r);
+  const common=isSite?'':(commonLine(r)||'').replace(/<[^>]+>/g,'');
+  const d=isSite?(r.visitDate||(r.capturedAt||'').slice(0,10)):r.dateObserved;
+  const dateTxt=d?new Date(d+'T00:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'}):'';
+  const place=r.sensitive?'':(isSite?[r.town,r.province&&r.province!==PROVINCE_OUTSIDE?T(r.province):r.country].filter(Boolean).join(', '):(r.locality||''));
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#17402f');g.addColorStop(1,'#2f6b52');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const ph=photosOf(r);
+  if(ph.length){try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=ph[0];});
+    const fx=60,fy=60,fw=960,fh=760,s=Math.max(fw/img.width,fh/img.height),sw=fw/s,sh=fh/s;
+    x.save();x.beginPath();x.roundRect(fx,fy,fw,fh,36);x.clip();x.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,fx,fy,fw,fh);x.restore();}catch{}}
+  else{x.fillStyle='rgba(255,255,255,.08)';x.beginPath();x.roundRect(60,60,960,760,36);x.fill();}
+  x.fillStyle='#fff';x.textBaseline='top';x.font='700 64px "DejaVu Serif",Georgia,serif';
+  let y=870;for(const l of wrapLines(x,title,960,2)){x.fillText(l,60,y);y+=76;}
+  x.font='500 38px Inter,system-ui,sans-serif';x.fillStyle='#f2c879';if(common){x.fillText(common.slice(0,60),60,y+6);y+=56;}
+  x.fillStyle='#dcebe3';x.font='400 34px Inter,system-ui,sans-serif';
+  const meta=[dateTxt,place].filter(Boolean).join(' · ');for(const l of wrapLines(x,meta,960,2)){x.fillText(l,60,y+10);y+=46;}
+  x.fillStyle='#bcd6c9';x.font='600 28px Inter,system-ui,sans-serif';x.fillText(T('Southern Africa Field Log')+' · © Henry van der Schyff',60,H-84);
+  const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));if(!blob){toast(T('Postcard could not be created.'));return;}
+  const name='postcard-'+(title||'find').replace(/[^\w]+/g,'-').toLowerCase().slice(0,30)+'.png',file=new File([blob],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download=name;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(T('Postcard saved to your downloads'));
+}
+$('fabAdd').onclick=()=>$('addRecord').click();
+$('moreBtn').onclick=()=>{const h=document.querySelector('.hero'),o=h.classList.toggle('open');$('moreBtn').setAttribute('aria-expanded',o);};
+(function(){let k=false;try{k=localStorage.getItem('ftgKids')==='1';}catch{}
+ function apply(on){document.documentElement.classList.toggle('kids',on);$('kidsMode').checked=on;if(on&&window.__setFormMode)window.__setFormMode('quick');try{localStorage.setItem('ftgKids',on?'1':'0');}catch{}}
+ $('kidsMode').onchange=e=>apply(e.target.checked);apply(k);})();
+try{new IntersectionObserver(es=>{$('fabAdd').classList.toggle('hidden',es[0].isIntersecting);},{threshold:.6}).observe($('addRecord'));}catch{}
